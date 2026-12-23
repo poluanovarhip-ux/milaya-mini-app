@@ -190,23 +190,25 @@ refused(uid+1,'review_visit',id=r['id'],rating=5)
 refused(uid,'review_visit',id=r['id'],rating=6)
 refused(uid,'review_visit',id=r['id'],rating=True)
 refused(uid,'review_visit',id=r['id'],rating=4,body='я'*1001)
-assert via(uid,'review_visit',id=r['id'],rating=5,body='Тест: <b>текст</b>')['review']['rating']==5
-assert via(uid,'review_visit',id=r['id'],rating=4,body='   ')['review']['body']==''
+first=via(uid,'review_visit',id=r['id'],rating=5,body='Тестовый отзыв')
+assert not first['already'] and first['review']['rating']==5
+repeat=via(uid,'review_visit',id=r['id'],rating=4,body='Изменённый отзыв')
+assert repeat['already'] and repeat['review']==first['review']
 assert b.one('SELECT COUNT(*) FROM reviews WHERE oid=?',r['id'])[0]==1
-assert via(uid,'get')['mine'][0]['review']['rating']==4
+assert via(uid,'get')['mine'][0]['review']['rating']==5
 assert all('review' not in row for row in via(uid+1,'get')['mine'])
 matching=via(2,'archive_list',q='КЛИЕНТКА')['clients']
 assert any(x['uid']==uid and x['visits']==7 for x in matching)
 assert via(1,'archive_list',q='@fixture_user')['clients'][0]['uid']==uid
 detail=via(2,'archive_client',uid=uid)
-assert detail['items'][0]['review']['rating']==4
+assert detail['items'][0]['review']['rating']==5
 manual=via(2,'archive_list',q='Аня')['clients']
 assert manual and manual[0]['uid']==0 and via(2,'archive_client',oid=manual[0]['oid'])['uid']==0
 assert via(1,'client_block',uid=uid,blocked=True)['blocked']
 assert via(2,'archive_client',uid=uid)['blocked']
 assert via(uid,'get')['blocked'] and via(uid,'watch_booking')['blocked']
 refused(uid,'request',tm=1080,**params)
-assert via(uid,'review_visit',id=r['id'],rating=3)['review']['rating']==3
+assert via(uid,'review_visit',id=r['id'],rating=3)['review']==first['review']
 assert not via(1,'client_block',uid=uid,blocked=False)['blocked']
 params=dict(service=b.catalogue[0][0],contact='Telegram',note='test',ok=True)
 via(uid,'request',tm=1080,**params)
@@ -217,4 +219,4 @@ refused(uid,'reschedule',id=active['id'],rev=active['rev'],tm=600)
 refused(uid,'review_visit',id=active['id'],rating=5)
 via(uid,'drop',id=active['id'],rev=active['rev'])
 assert via(uid,'watch_booking')['active'] is None
-print('Archive: Cyrillic search, manual records, private editable reviews, block/unblock and existing bookings OK')
+print('Archive: Cyrillic search, manual records, private one-time reviews, block/unblock and existing bookings OK')

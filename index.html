@@ -377,8 +377,9 @@ function starsText(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
 function reviewVisitCard(r){
  const v=r.review||{},rating=v.rating||0
  const caption=(r.day?pretty(r.day,{day:'numeric',month:'long'})+' · ':'')+r.service
- return '<article class="block history-visit"><strong>'+esc(caption)+'</strong>'+(rating?'<span class=review-stars aria-label="'+rating+' из 5">'+starsText(rating)+'</span>'+(v.body?'<p class=review-text>'+esc(v.body)+'</p>':''):'')+
- '<details class=visit-review '+(openReviewId===r.id?'open':'')+'><summary>'+(rating?'Изменить отзыв':'Оставить отзыв')+'</summary><form onsubmit="submitVisitReview(event,'+r.id+')"><fieldset><legend>Оценка визита</legend><div class=star-picker>'+[1,2,3,4,5].map(i=>'<label class="'+(i<=rating?'filled':'')+'"><input type=radio name=rating value="'+i+'" aria-label="'+i+' из 5" '+(i===rating?'checked ':'')+'required onchange="fillStars(this)"><span aria-hidden=true>★</span></label>').join('')+'</div></fieldset><label>Комментарий <small>(необязательно)</small><textarea name=body rows=3 maxlength=1000 placeholder="Как прошёл визит?">'+esc(v.body||'')+'</textarea></label><small>Отзыв увидят только Мила и администратор.</small><button class=primary>Сохранить отзыв</button><small class=review-result role=status></small></form></details></article>'
+ if(rating)return '<article class="block history-visit"><strong>'+esc(caption)+'</strong><span class=review-stars aria-label="'+rating+' из 5">'+starsText(rating)+'</span>'+(v.body?'<p class=review-text>'+esc(v.body)+'</p>':'')+'<small>Отзыв оставлен</small></article>'
+ return '<article class="block history-visit"><strong>'+esc(caption)+'</strong>' +
+ '<details class=visit-review '+(openReviewId===r.id?'open':'')+'><summary>Оставить отзыв</summary><form onsubmit="submitVisitReview(event,'+r.id+')"><fieldset><legend>Оценка визита</legend><div class=star-picker>'+[1,2,3,4,5].map(i=>'<label class="'+(i<=rating?'filled':'')+'"><input type=radio name=rating value="'+i+'" aria-label="'+i+' из 5" '+(i===rating?'checked ':'')+'required onchange="fillStars(this)"><span aria-hidden=true>★</span></label>').join('')+'</div></fieldset><label>Комментарий <small>(необязательно)</small><textarea name=body rows=3 maxlength=1000 placeholder="Как прошёл визит?">'+esc(v.body||'')+'</textarea></label><small>Отзыв увидят только Мила и администратор. После отправки изменить его нельзя.</small><button class=primary>Сохранить отзыв</button><small class=review-result role=status></small></form></details></article>'
 }
 function fillStars(input){
  for(const el of input.form.querySelectorAll('.star-picker label'))el.classList.toggle('filled',Number(el.querySelector('input').value)<=Number(input.value))
@@ -390,7 +391,7 @@ async function submitVisitReview(e,id){
  try{
   const res=await request('review_visit',{id,rating:Number(v.get('rating')),body:v.get('body')||''})
   const r=data.mine.find(row=>row.id===id);if(r)r.review=res.review
-  if(screen==='bonus'){openReviewId=0;render();err.textContent='Спасибо, отзыв сохранён.'}
+  if(screen==='bonus'){openReviewId=0;render();err.textContent=res.already?'Отзыв за этот визит уже оставлен.':'Спасибо, отзыв сохранён.'}
  }catch(e){result.textContent=e.message}
  finally{busy=false}
 }

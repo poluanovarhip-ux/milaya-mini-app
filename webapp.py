@@ -94,8 +94,10 @@ def call(user,p):
   require(isinstance(body,str) and len(body.strip())<=1000,'Отзыв не длиннее 1000 символов.')
   require(b.one("SELECT 1 FROM orders WHERE id=? AND uid=? AND status='Визит состоялся'",oid,u),'Отзыв можно оставить только о своём состоявшемся визите.')
   result=dict(rating=rating,body=body.strip(),updated=b.stamp())
-  b.db.execute("INSERT INTO reviews(oid,rating,body,updated) VALUES(?,?,?,?) ON CONFLICT(oid) DO UPDATE SET rating=excluded.rating,body=excluded.body,updated=excluded.updated",(oid,rating,result['body'],result['updated']))
-  return {'review':result}
+  insert=b.db.execute("INSERT INTO reviews(oid,rating,body,updated) VALUES(?,?,?,?) ON CONFLICT(oid) DO NOTHING",(oid,rating,result['body'],result['updated']))
+  if not insert.rowcount:
+   return {'review':dict(b.one('SELECT rating,body,updated FROM reviews WHERE oid=?',oid)), 'already':True}
+  return {'review':result,'already':False}
  if a=='watch_booking':
   if admin:raise PermissionError
   if len(b.team())!=2:return {'closed':True}
