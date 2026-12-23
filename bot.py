@@ -38,6 +38,8 @@ def dbopen(path):
  db.executescript("""
  CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);
  CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,created TEXT,src TEXT,svc TEXT,wish TEXT,contact TEXT,note TEXT,status TEXT,worker INTEGER,slot TEXT,rev INTEGER);
+ CREATE TABLE IF NOT EXISTS loyalty_rewards(oid INTEGER PRIMARY KEY,pct INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS orders_by_client ON orders(uid,id);
  CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY,uid INTEGER,body TEXT,tries INTEGER DEFAULT 0,due INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS slots(day TEXT,tm INTEGER,dur INTEGER,oid INTEGER,auto INTEGER, PRIMARY KEY(day,tm));
  CREATE TABLE IF NOT EXISTS sync(oid INTEGER PRIMARY KEY);
@@ -62,6 +64,22 @@ def team():return [v for v in (get('owner'),get('mila')) if v]
 def name(u):return 'Мила' if u==get('mila') else 'Администратор'
 def link(param=''):return 'https://t.me/'+BOT+('?start='+param if param else '')
 def order(i):return one('SELECT * FROM orders WHERE id=?',i)
+LOYALTY_GOAL,LOYALTY_PCT=6,20
+def reward_pct(oid):
+ row=one('SELECT pct FROM loyalty_rewards WHERE oid=?',oid)
+ return row['pct'] if row else 0
+def loyalty(uid):
+ since=one("SELECT MAX(o.id) FROM orders o JOIN loyalty_rewards l ON l.oid=o.id WHERE o.uid=? AND o.status='Визит состоялся'",uid)[0] or 0
+ qualified=one("SELECT COUNT(*) FROM orders WHERE uid=? AND status='Визит состоялся' AND id>?",uid,since)[0]
+ reserved=bool(one("SELECT 1 FROM orders o JOIN loyalty_rewards l ON l.oid=o.id WHERE o.uid=? AND o.status NOT IN ('Визит состоялся','Отмена')",uid))
+ return dict(count=min(qualified,LOYALTY_GOAL),goal=LOYALTY_GOAL,percent=LOYALTY_PCT,ready=qualified>=LOYALTY_GOAL and not reserved,reserved=reserved)
+def reserve_reward(oid,uid,svc):
+ if uid and price(svc) is not None and loyalty(uid)['ready']:
+  db.execute('INSERT INTO loyalty_rewards (oid,pct) VALUES(?,?)',(oid,LOYALTY_PCT))
+def reward_total(base,pct):
+ if base is None or not pct:return base
+ return round(base*(100-pct)/100,2)
+def rubles(value):return ('%g'%value).replace('.',',')
 def home(u):
  setv(u,{})
  if u in team():
@@ -79,7 +97,11 @@ def card(u,r):
  i=str(r['id']);staff=u in team();w=r['worker']
  if not staff and r['uid']!=u:return
  s='💌 Заявка №'+i+'  ·  '+r['status']+'\n'+r['svc']+'\nКогда удобно: '+r['wish']+'\nПожелания: '+r['note']
- if price(r['svc']):s+='\nБазовая стоимость: '+str(price(r['svc']))+' р.'+(' Дополнения согласуем отдельно.' if has_unpriced(r['svc']) else '')
+ base=price(r['svc']);pct=reward_pct(r['id'])
+ if base is not None:
+  s+='\nБазовая стоимость: '+rubles(base)+' р.'
+  if pct:s+='\nБонус −'+str(pct)+'% · к оплате по прайсу '+rubles(reward_total(base,pct))+' р.'
+  if has_unpriced(r['svc']):s+=' Дополнения согласуем отдельно.'
  if staff:s+='\nКонтакт: '+r['contact']+'\n'+r['created']+' · '+r['src']
  if w:s+='\nВедёт: '+name(w)
  if r['uid']==0:s=s.replace('Пожелания:','Клиентка:')
@@ -182,7 +204,9 @@ def handle(u,text='',a='',username=''):
   if a.startswith('send:'):
    if step!='review' or a!='send:'+d['nonce']:return send(u,'Проверь свои заявки.',key('Мои заявки','list'))
    if len(team())!=2:return send(u,'Заявки временно закрыты. '+phone)
+   if one("SELECT 1 FROM orders WHERE uid=? AND status NOT IN ('Отмена','Визит состоялся')",u):return send(u,'У тебя уже есть заявка.',key('Посмотреть','list'))
    i=db.execute("INSERT INTO orders(uid,created,src,svc,wish,contact,note,status,worker,slot,rev) VALUES(?,?,?,?,?,?,?,'Новая',0,'',1)",(u,stamp(),get('src'+str(u),'telegram'),d['svc'],d['wish'],d['contact'],d['note'])).lastrowid
+   reserve_reward(i,u,d['svc'])
    setv(u,{});send(u,'Спасибо, милая! 🤍 Заявка принята. Дождись предложения времени в этом чате.');return announce(i)
  if not a and text and step in ['msg','offer']:a=d['action']
  parts=a.split(':')

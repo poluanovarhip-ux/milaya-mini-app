@@ -148,7 +148,7 @@ const plural=(v,a,b,c)=>v%100>=11&&v%100<=14?c:v%10===1?a:v%10>=2&&v%10<=4?b:c
 const block=s=>'<div class=block>'+s+'</div>',big=(s,fn,outline=false)=>btn(s,fn,'big '+(outline?'outline':'pink'))
 const hoursFor=d=>(data.range[d]||[]).filter(s=>s.dur>=need())
 const earliest=()=>Object.keys(data.range).find(k=>hoursFor(k).length)
-const deposit=()=>'<div class=stamp>'+Array.from({length:6},(_,i)=>'<i class="'+(i<3?'filled':'')+'">'+(i===5?'−50%':'')+'</i>').join('')+'</div>'
+const deposit=()=>'<div class=stamp>'+Array.from({length:7},(_,i)=>'<i class="'+(i<3?'filled':'')+'">'+(i===6?'−20%':'')+'</i>').join('')+'</div>'
 paths.home='M3 11l9-8 9 8 M5 10v11h5v-6h4v6h5V10'
 paths.bonus='M3 7h18v4H3z M5 11v10h14V11 M12 7v14 M12 7C1 7 6-3 12 7C18-3 23 7 12 7'
 function customerNav(){
@@ -169,7 +169,7 @@ function homeScreen(){
  (r?block('<small>'+esc(r.status)+'</small><h3>'+esc(r.slot||r.service)+'</h3>'+esc(r.service))+big('Открыть запись',"view('record')"):
  block('<small>Ближайшей записи нет</small><h3>'+(prev?'Пора обновить маникюр':'Давай выберем время')+'</h3>'+(prev?'<small>Прошлый визит '+(demo?'3 недели назад':prev.day?pretty(prev.day,{day:'numeric',month:'long'}):'состоялся')+'</small>':''))+
  (prev&&prev.price?big('Повторить: '+esc(prev.service.replace('Маникюр с покрытием','покрытие').replace(' + Снятие',' и снятие'))+', '+(extras.length?'от ':'')+rub(prev.price),'start(true)'):'')+big(prev?'Выбрать другие услуги':'Выбрать услуги','start()',!!prev))+
- (demo?block('<b>Ещё 2 визита до скидки 50%</b>'+deposit()):block('<b>Милая студия</b>Молодечно, Будавников, 15А, 1 этаж'))+
+ (demo?block('<b>Ещё 3 визита до скидки 20%</b>'+deposit()):block('<b>Милая студия</b>Молодечно, Будавников, 15А, 1 этаж'))+
  (!r?block('<b>Ближайшее окошко</b><small>'+(d?pretty(d)+', '+time:'Уточни у мастера в чате')+'</small>'):'')+'</div>'+customerNav()
 }
 function step(n,back){return '<div class=steps>'+[1,2,3].map(i=>'<span class="'+(n>=i?'lit':'')+'"></span>').join('')+'</div><div class=between><small>Шаг '+n+' из 3</small>'+btn('‹ Назад',back,'back')+'</div>'}
@@ -231,7 +231,7 @@ function calendarLink(r){
  return '<a class="big outline" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.service)+'&dates='+at(r.tm)+'/'+at(r.tm+need())+'&location=Молодечно%20Будавников%2015А">В календарь</a>'
 }
 function bonus(){
- return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+(demo?'<div class="block pink"><strong>3 из 5</strong>Ещё 2 визита, и на следующий скидка 50%</div>'+deposit()+'<small>Демо программы лояльности. Скидка пока не действует.</small>':'')+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(demo?'<b>+1</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'+customerNav()
+ return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+(demo?'<div class="block pink"><strong>3 из 6</strong>Ещё 3 визита, и на следующий скидка 20%</div>'+deposit()+'<small>Демо программы лояльности. Скидка пока не действует.</small>':'')+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(demo?'<b>+1</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'+customerNav()
 }
 function displayClient(){
  root.innerHTML=({home:homeScreen,services:servicesScreen,time:timeScreen,record,bonus})[screen]()

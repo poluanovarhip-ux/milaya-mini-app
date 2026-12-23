@@ -131,3 +131,40 @@ assert {'tm':735,'dur':45} in call(32,'get')['range'][d]
 call(2,'close',tm=735)
 assert {'tm':735,'dur':45} not in call(32,'get')['range'][d]
 print('Multi-service validation, exact duration, remainder reuse, adjacent intervals, move, release and manual booking OK.')
+
+# Milaya: earned discount persists through transfer, restores on cancellation,
+# and is consumed only when staff marks the discounted visit completed.
+uid=240
+for _ in range(5):
+ with b.db:
+  b.db.execute("INSERT INTO orders(uid,status,svc) VALUES(?,'Визит состоялся',?)",(uid,b.services[0]))
+assert call(uid,'get')['loyalty']==dict(count=5,goal=6,percent=20,ready=False,reserved=False)
+with b.db:b.db.execute("INSERT INTO orders(uid,status,svc) VALUES(?,'Отмена',?)",(uid,b.services[0]))
+assert call(uid,'get')['loyalty']['count']==5
+with b.db:b.db.execute("INSERT INTO orders(uid,status,svc) VALUES(?,'Визит состоялся',?)",(uid,b.services[0]))
+assert call(uid,'get')['loyalty']['ready']
+assert call(uid+1,'get')['loyalty']['count']==0
+dd=str(b.today()+b.timedelta(days=45))
+def via(uid,op,**kw):
+ with b.db:return web.call(dict(id=uid,first_name='Test'),dict(op=op,day=dd,**kw))
+via(2,'add',times='10:00/180 14:00/180')
+params=dict(service=b.catalogue[0][0]+' + '+b.catalogue[4][0]+' + '+b.catalogue[5][0],contact='Telegram',note='test',ok=True)
+via(2,'add',times='18:00/220')
+via(uid,'request',tm=1080,discount=99,**params)
+r=via(uid,'get')['mine'][0]
+assert (r['discount'],r['base_price'],r['price'])==(20,80,64)
+assert via(uid,'get')['loyalty']['reserved']
+assert any('Бонус −20%' in row[0] for row in b.db.execute('SELECT body FROM queue'))
+via(uid,'drop',id=r['id'],rev=r['rev'])
+assert via(uid,'get')['loyalty']['ready']
+via(uid,'request',tm=1080,**params)
+r=via(uid,'get')['mine'][0]
+via(2,'add',times='00:00/220')
+via(uid,'reschedule',id=r['id'],rev=r['rev'],tm=0)
+r=via(uid,'get')['mine'][0]
+assert r['price']==64 and r['discount']==20
+via(2,'confirm',id=r['id'],rev=r['rev'])
+via(2,'done',id=r['id'],rev=r['rev']+1)
+assert via(uid,'get')['loyalty']==dict(count=0,goal=6,percent=20,ready=False,reserved=False)
+assert via(uid,'get')['mine'][0]['discount']==20
+print('Loyalty: threshold, ownership, price, cancellation, reschedule and redemption OK')

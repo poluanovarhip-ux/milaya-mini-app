@@ -137,7 +137,7 @@ function card(r){
  let active=!['Отмена','Визит состоялся'].includes(r.status),b=(label,op)=>btn(label,"action('"+op+"',"+r.id+")")
  let direct=/^[a-zA-Z0-9_]{5,32}$/.test(r.username||"")?'https://t.me/'+r.username:r.client?'tg://user?id='+r.client:''
  let hours=(r.slot||'').match(/(\d\d:\d\d)–(\d\d:\d\d)/)
- return '<section>'+(mode==='cal'&&upcoming()===r.id?'<div class=next>Ближайшая запись</div>':'')+'<div class=appointment>'+(hours?'<div class=hour>'+hours[1]+'<small>'+hours[2]+'</small></div>':'')+'<div class=who><div class=statusline><h3>'+esc(r.name)+'</h3><span class="state '+(r.status==='Подтверждена'?'ok':'')+'">'+esc(r.status)+'</span></div><p>'+esc(r.service)+'</p>'+(mode==='orders'||!hours?'<small>'+esc(r.slot||r.wish)+'</small>':'')+'</div></div>'+(direct?'<a href="'+direct+'">Написать в Telegram ↗</a>':'')+'<details class=details><summary>Детали и действия</summary><p>№'+r.id+' '+esc(r.worker)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.contact)+'</p><div class=row>'+(active?(!r.worker?b('Беру','take'):'')+(r.slot&&['Новая','В работе'].includes(r.status)?b('Подтвердить','confirm'):'')+(false?b('Через бота','message'):'')+btn(r.slot?'Перенести':'Выбрать время','move('+r.id+')')+(r.status==='Подтверждена'?b('Пришла','done'):'')+b('Отменить','cancel'):'')+'</div></details></section>'
+ return '<section>'+(mode==='cal'&&upcoming()===r.id?'<div class=next>Ближайшая запись</div>':'')+'<div class=appointment>'+(hours?'<div class=hour>'+hours[1]+'<small>'+hours[2]+'</small></div>':'')+'<div class=who><div class=statusline><h3>'+esc(r.name)+'</h3><span class="state '+(r.status==='Подтверждена'?'ok':'')+'">'+esc(r.status)+'</span></div><p>'+esc(r.service)+'</p>'+(r.discount?'<p><b>Бонус −'+r.discount+'% · '+(r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></p>':'')+(mode==='orders'||!hours?'<small>'+esc(r.slot||r.wish)+'</small>':'')+'</div></div>'+(direct?'<a href="'+direct+'">Написать в Telegram ↗</a>':'')+'<details class=details><summary>Детали и действия</summary><p>№'+r.id+' '+esc(r.worker)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.contact)+'</p><div class=row>'+(active?(!r.worker?b('Беру','take'):'')+(r.slot&&['Новая','В работе'].includes(r.status)?b('Подтвердить','confirm'):'')+(false?b('Через бота','message'):'')+btn(r.slot?'Перенести':'Выбрать время','move('+r.id+')')+(r.status==='Подтверждена'?b('Пришла','done'):'')+b('Отменить','cancel'):'')+'</div></details></section>'
 }
 function move(id){moving=order(id);mode='cal';choice=null;render();scrollTo(0,0)}
 function submitForm(e,op){e.preventDefault();let p=Object.fromEntries(new FormData(e.target));if(op==='request'){p.ok=true;p.tm=choice.tm;p.dur=choice.dur;p.note=p.note||'Без пожеланий'}if(op==='week')p.idx=idx;if(op==='manual'&&e.target.querySelector('.manual-choices')){const chosen=manualIds(e.target);if(!chosen.some(i=>i<5)){err.textContent='Выбери основную услугу.';return}const needed=chosen.reduce((v,i)=>v+catalog[i][1],0);if(Number(p.dur)<needed){err.textContent='Этим услугам нужно не меньше '+lengthText(needed)+'.';return}p.service=chosen.map(i=>catalog[i][0]).join(' + ')}load(op,p)}
@@ -227,21 +227,29 @@ let bookingNote='',screen='home',selectedServices=[],legacyMinutes=0,selectedDay
 const logo=(hero=false)=>'<img alt="Милая" class="logo '+(hero?'hero':'')+'" src="'+document.querySelector('.brand img').src+'">'
 const pretty=(d,opts={weekday:'long',day:'numeric',month:'long'})=>{let s=new Date(d+'T12:00:00').toLocaleDateString('ru',opts);return s[0].toUpperCase()+s.slice(1)}
 const lengthText=m=>[Math.floor(m/60)?Math.floor(m/60)+' ч':'',m%60?m%60+' мин':''].join(' ').trim()
-const ids=()=>[...selectedServices].sort((a,b)=>a-b),need=()=>ids().reduce((v,i)=>v+catalog[i][1],0)||legacyMinutes,rub=v=>v==null?'Уточним':v+' р.',serviceText=()=>ids().map(i=>catalog[i][0]).join(' + ')
+const ids=()=>[...selectedServices].sort((a,b)=>a-b),need=()=>ids().reduce((v,i)=>v+catalog[i][1],0)||legacyMinutes,rub=v=>v==null?'Уточним':v.toLocaleString('ru-RU',{maximumFractionDigits:2})+' р.',serviceText=()=>ids().map(i=>catalog[i][0]).join(' + ')
 const groupOf=i=>i<=2?'hands':i<=4?'feet':'extra'+i
 const hasMain=()=>ids().some(i=>i<5)
 const amount=()=>hasMain()?ids().reduce((v,i)=>v+(catalog[i][2]??0),0):null
-const clientTotal=()=>amount()===null?'':(ids().some(i=>catalog[i][2]==null)?'от ':'')+rub(amount())
+const reward=()=>data.loyalty?.ready?data.loyalty.percent:0
+const discountPrice=(v,p)=>Math.round(v*(100-p))/100
+const clientTotal=()=>amount()===null?'':(ids().some(i=>catalog[i][2]==null)?'от ':'')+rub(discountPrice(amount(),reward()))
+const rewardNote=()=>reward()&&hasMain()?' · бонус −'+reward()+'%':''
 const plural=(v,a,b,c)=>v%100>=11&&v%100<=14?c:v%10===1?a:v%10>=2&&v%10<=4?b:c
 const block=s=>'<div class=block>'+s+'</div>',big=(s,fn,outline=false)=>btn(s,fn,'big '+(outline?'outline':'pink'))
 const hoursFor=d=>(data.range[d]||[]).filter(s=>s.dur>=need())
 const earliest=()=>Object.keys(data.range).find(k=>hoursFor(k).length)
 const visitCount=()=>{const n=past().length;return '<b>'+n+' '+plural(n,'завершённый визит','завершённых визита','завершённых визитов')+'</b>'}
-const deposit=()=>'<div class=stamp>'+Array.from({length:6},(_,i)=>'<i class="'+(i<3?'filled':'')+'">'+(i===5?'−50%':'')+'</i>').join('')+'</div>'
+const deposit=(n,g,p)=>'<div class=stamp aria-hidden=true>'+Array.from({length:g+1},(_,i)=>'<i class="'+(i<n?'filled':'')+'">'+(i===g?'−'+p+'%':i<n?'✓':i+1)+'</i>').join('')+'</div>'
+function loyaltyCard(){
+ const v=data.loyalty;if(!v)return block(visitCount())
+ const left=v.goal-v.count
+ return block('<b>'+(v.reserved?'Скидка −'+v.percent+'% уже в записи':v.ready?'Скидка −'+v.percent+'% на следующую запись':'До скидки '+left+' '+plural(left,'визит','визита','визитов'))+'</b>'+deposit(v.count,v.goal,v.percent)+'<small>'+v.count+' из '+v.goal+' · после '+v.goal+' состоявшихся визитов скидка '+v.percent+'% на следующий. Скидка действует на услуги с ценой в прайсе.</small>')
+}
 paths.home='M3 11l9-8 9 8 M5 10v11h5v-6h4v6h5V10'
 paths.bonus='M3 7h18v4H3z M5 11v10h14V11 M12 7v14 M12 7C1 7 6-3 12 7C18-3 23 7 12 7'
 function customerNav(){
- return '<nav class=customer-nav aria-label="Меню клиента">'+[['home','Главная','home'],['record','Записи','cal'],['bonus',demo?'Бонусы':'Визиты','bonus']].map(([m,title,k])=>btn(ico(k)+title,"view('"+m+"')",screen===m?'on':'')).join('')+'</nav>'
+ return '<nav class=customer-nav aria-label="Меню клиента">'+[['home','Главная','home'],['record','Записи','cal'],['bonus','Бонусы','bonus']].map(([m,title,k])=>btn(ico(k)+title,"view('"+m+"')",screen===m?'on':'')).join('')+'</nav>'
 }
 function view(m){screen=m;err.textContent='';render();scrollTo(0,0)}
 function activeOrder(){return data.mine.find(r=>!['Визит состоялся','Отмена'].includes(r.status))}
@@ -259,7 +267,7 @@ function homeScreen(){
  (r?block('<small>'+esc(r.status)+'</small><h3>'+esc(r.slot||r.service)+'</h3>'+esc(r.service))+big('Открыть запись',"view('record')"):
  block('<small>Ближайшей записи нет</small><h3>'+(prev?'Пора обновить маникюр':'Давай выберем время')+'</h3>'+(prev?'<small>Прошлый визит '+(demo?'3 недели назад':prev.day?pretty(prev.day,{day:'numeric',month:'long'}):'состоялся')+'</small>':''))+
  (prev&&prev.price&&hasMain()?big('Повторить: '+esc(prev.service.replace('Маникюр с покрытием','покрытие').replace(' + Снятие',' и снятие'))+', '+clientTotal(),'start(true)'):'')+big(prev?'Выбрать другие услуги':'Выбрать услуги','start()',!!prev))+
- (demo?block('<b>Ещё 2 визита до скидки 50%</b>'+deposit()):block('<b>Милая студия</b>Молодечно, Будавников, 15А, 1 этаж'))+
+ loyaltyCard()+
  (!r?block('<b>Ближайшее окошко</b><small>'+(d?pretty(d)+', '+time:'Уточни у мастера в чате')+'</small>'):'')+'</div>'
 }
 function step(n,back){return '<div class=steps>'+[1,2,3].map(i=>'<span class="'+(n>=i?'lit':'')+'"></span>').join('')+'</div><div class=between><small>Шаг '+n+' из 3</small>'+btn('‹ Назад',back,'back')+'</div>'}
@@ -274,7 +282,7 @@ function choose(i){
  render();root.querySelector('[data-service-id="'+i+'"]')?.focus({preventScroll:true})
 }
 function servicesScreen(){
- const total=hasMain()?'Выбрано '+ids().length+' · '+lengthText(need())+' · '+clientTotal():'Выбери хотя бы одну основную услугу.'
+ const total=hasMain()?'Выбрано '+ids().length+' · '+lengthText(need())+' · '+clientTotal()+rewardNote():'Выбери хотя бы одну основную услугу.'
  return '<div class="sheet multi-services">'+step(1,"view('home')")+'<div class=between><h2>Что делаем?</h2>'+logo()+'</div><small>Можно записаться на маникюр и педикюр за один визит.</small>'+
  '<h3>Руки</h3>'+[0,1,2].map(svc).join('')+'<h3>Ноги</h3>'+[4,3].map(svc).join('')+'<h3>Дополнения</h3>'+[5,6,7].map(svc).join('')+
  '<div class=bottom><small role=status>'+total+'</small>'+(hasMain()?big('Выбрать время','chooseTime()'):'<button type=button class="big pink" disabled>Выбрать время</button>')+'</div></div>'
@@ -295,7 +303,7 @@ function strip(master=false){
 function changeDay(d){selectedDay=d;pick=null;subscribed=false;render()}
 function timeScreen(){
  let slots=hoursFor(selectedDay),noteBox=pick&&!transfer?'<label class=booking-note>Пожелания к визиту <span>(необязательно)</span><input id=booking-note onchange="bookingNote=this.value" maxlength=260 placeholder="Например, хочу френч" value="'+esc(bookingNote)+'"></label>':''
- return '<div class=sheet>'+step(2,transfer?"view('record')":"view('services')")+'<h2>Когда удобно?</h2><small>'+pretty(selectedDay,{month:'long'})+', нужно '+lengthText(need())+'</small>'+strip()+
+ return '<div class=sheet>'+step(2,transfer?"view('record')":"view('services')")+'<h2>Когда удобно?</h2><small>'+pretty(selectedDay,{month:'long'})+', нужно '+lengthText(need())+(!transfer&&reward()?rewardNote()+' · '+clientTotal():'')+'</small>'+strip()+
  ['Утро','День','Вечер'].map((l,i)=>{let subset=slots.filter(s=>(s.tm<720?0:s.tm<1080?1:2)===i);return !subset.length?'':'<small>'+l+'</small><div class=times>'+subset.map(s=>btn(clock(s.tm),'pick=hoursFor(selectedDay)['+slots.indexOf(s)+'];subscribed=false;render()',pick?.tm===s.tm?'on':'')).join('')+'</div>'}).join('')+
  (!slots.length?'<p>На ближайшие 35 дней нет окошек нужной длительности.</p>':'')+
  '<div class=bottom>'+noteBox+(pick?big(subscribed?'Уведомление включено':'Сообщить о более раннем окошке','subscribe()',true)+big((transfer?'Перенести на ':'Записаться на ')+clock(pick.tm),'sendRequest()'):'<small>Выбери удобное время по Минску</small>')+'</div></div>'
@@ -321,7 +329,7 @@ function record(){
  const bookedDuration=r.dur||need()
  const confirmed=r.status==='Подтверждена',title=confirmed?'Вы записаны':r.status==='Ждём ответа'?'Мила предложила время':'Заявка отправлена'
  return '<div class=sheet>'+step(3,"view('home')")+'<h2>'+title+'</h2><div class="block pink">'+(r.day?'<strong style="font-size:40px">'+clock(r.tm)+'</strong>'+pretty(r.day)+'<div>Окончание около '+clock(r.tm+bookedDuration)+'</div>':esc(r.service))+'</div>'+
- block(r.service.split(' + ').map(s=>'<div class=prices><span>'+esc(s)+'</span><b>'+rub(catalog.find(c=>c[0]===s)?.[2])+'</b></div>').join('')+'<div class=prices>Оплата на месте<b>'+(r.price!=null&&r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></div>')+
+ block(r.service.split(' + ').map(s=>'<div class=prices><span>'+esc(s)+'</span><b>'+rub(catalog.find(c=>c[0]===s)?.[2])+'</b></div>').join('')+(r.discount?'<div class=prices><span>Бонус за визиты</span><b>−'+r.discount+'%</b></div>':'')+'<div class=prices>Оплата на месте<b>'+(r.price!=null&&r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></div>')+
  block('<b>Молодечно, Будавников, 15А, 1 этаж</b><small>'+(confirmed?'Напомним за 24 часа и за 2 часа':'Дождись подтверждения Милы в Telegram')+'</small>')+
  '<div class=row><a class="big outline" target="_blank" rel="noopener" href="https://yandex.by/maps/?text=Молодечно%20Будавников%2015А">Маршрут</a>'+(confirmed&&r.day?calendarLink(r):'')+'</div><div class=bottom>'+(r.status==='Ждём ответа'&&r.day?big('Подтвердить время',"mutate('accept',activeOrder())"):'')+big('Перенести запись','transfer=activeOrder();chooseTime()')+btn('Отменить запись',"if(confirm('Отменить запись?'))mutate('drop',activeOrder())",'plain')+'</div></div>'
 }
@@ -330,7 +338,7 @@ function calendarLink(r){
  return '<a class="big outline" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.service)+'&dates='+at(r.tm)+'/'+at(r.tm+(r.dur||need()))+'&location=Молодечно%20Будавников%2015А">В календарь</a>'
 }
 function bonus(){
- return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+(demo?'<div class="block pink"><strong>3 из 5</strong>Ещё 2 визита, и на следующий скидка 50%</div>'+deposit()+'<small>Демо программы лояльности. Скидка пока не действует.</small>':'')+(demo?'':block(visitCount()+'<small>Считаются визиты, которые Мила отметила как состоявшиеся.</small>'))+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(demo?'<b>+1</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'
+ return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+loyaltyCard()+block(visitCount()+'<small>Считаются визиты, которые Мила отметила как состоявшиеся.</small>')+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(r.discount?'<b>−'+r.discount+'%</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'
 }
 function displayClient(){
  const showNav=['home','record','bonus'].includes(screen)

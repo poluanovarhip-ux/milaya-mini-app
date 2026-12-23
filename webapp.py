@@ -9,8 +9,8 @@ def auth(raw):
  if not hmac.compare_digest(actual,hmac.new(secret,msg,hashlib.sha256).hexdigest()) or not -30<=time.time()-int(p['auth_date'])<=3600:raise PermissionError
  return json.loads(p['user'])
 def summary(r):
- slot=b.booking_slot(r['id'])
- return dict(day=slot['day'] if slot else '',tm=slot['tm'] if slot else None,dur=slot['dur'] if slot else None,price=b.price(r['svc']),id=r['id'],name=b.get('nm'+str(r['uid']),'Клиентка') if r['uid'] else r['note'],contact=r['contact'],service=r['svc'],status=r['status'],worker=b.name(r['worker']) if r['worker'] else '',slot=r['slot'],wish=r['wish'],note=r['note'] if r['uid'] else '',username=b.get('user'+str(r['uid']),'') if r['uid'] else (r['contact'][1:] if r['contact'].startswith('@') else ''),rev=r['rev'],client=r['uid'])
+ slot=b.booking_slot(r['id']);base=b.price(r['svc']);pct=b.reward_pct(r['id'])
+ return dict(day=slot['day'] if slot else '',tm=slot['tm'] if slot else None,dur=slot['dur'] if slot else None,price=b.reward_total(base,pct),discount=pct,base_price=base,id=r['id'],name=b.get('nm'+str(r['uid']),'Клиентка') if r['uid'] else r['note'],contact=r['contact'],service=r['svc'],status=r['status'],worker=b.name(r['worker']) if r['worker'] else '',slot=r['slot'],wish=r['wish'],note=r['note'] if r['uid'] else '',username=b.get('user'+str(r['uid']),'') if r['uid'] else (r['contact'][1:] if r['contact'].startswith('@') else ''),rev=r['rev'],client=r['uid'])
 def require(ok,msg='Данные изменились. Обнови календарь.'):
  if not ok:raise ValueError(msg)
 def getrow(p):
@@ -42,7 +42,8 @@ def call(user,p):
    result['id']=u
   result['name']=user.get('first_name','милая')
   if not admin:
-   result['mine']=[{k:v for k,v in summary(r).items() if k in ('id','slot','tm','day','dur','service','rev','status','price')} for r in b.db.execute("SELECT * FROM orders WHERE uid=? AND status!='Отмена' ORDER BY id DESC",(u,))]
+   result['loyalty']=b.loyalty(u)
+   result['mine']=[{k:v for k,v in summary(r).items() if k in ('id','slot','tm','day','dur','service','rev','status','price','discount','base_price')} for r in b.db.execute("SELECT * FROM orders WHERE uid=? AND status!='Отмена' ORDER BY id DESC",(u,))]
    result['range']={}
    start=max(date,b.today())
    for j in range(35):
@@ -86,7 +87,7 @@ def call(user,p):
   b.setv('user'+str(u),user.get('username',''));b.setv('nm'+str(u),user.get('first_name','Клиентка')[:60]);b.setv(u,{})
   wish=b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+dur)
   i=b.db.execute("INSERT INTO orders(uid,created,src,svc,wish,contact,note,status,worker,slot,rev) VALUES(?,?,?,?,?,?,?,'Новая',0,?,1)",(u,b.stamp(),b.get('src'+str(u),'Mini App'),svc,wish,contact,note,wish)).lastrowid
-  b.reserve(day,t,dur,i);b.announce(i)
+  b.reserve(day,t,dur,i);b.reserve_reward(i,u,svc);b.announce(i)
   return {'message':'Заявка №'+str(i)+' отправлена. Дождись подтверждения в чате. Проверить статус можно через «Мои заявки».'}
  if a in ['off','reset']:b.schedule(u,a+':'+day,'',{})
  elif a=='close':
