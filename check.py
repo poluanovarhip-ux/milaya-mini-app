@@ -81,7 +81,11 @@ import os
 os.environ['MILAYA_CLOUD']='1';b.APP_URL='https://test.example'
 h(12,t='/start')
 msg=b.json.loads(b.db.execute('SELECT body FROM queue WHERE uid=12 ORDER BY id DESC LIMIT 1').fetchone()[0])
-assert msg['reply_markup']['keyboard'][0][0]['web_app']['url']=='https://test.example/'
+assert msg['reply_markup']=={'remove_keyboard':True} and '«Записаться»' in msg['text']
+h(1,t='/start')
+owner_packets=[b.json.loads(r[0]) for r in b.db.execute('SELECT body FROM queue WHERE uid=1 ORDER BY id DESC LIMIT 2')]
+assert 'inline_keyboard' in owner_packets[0]['reply_markup']
+assert owner_packets[1]['reply_markup']=={'remove_keyboard':True}
 before=b.one('SELECT COUNT(*) FROM queue WHERE uid=12')[0]
 h(12,t='Хочу написать');assert b.one('SELECT COUNT(*) FROM queue WHERE uid=12')[0]==before
 h(12,'new');assert b.get(12)=={}

@@ -83,13 +83,16 @@ def rubles(value):return ('%g'%value).replace('.',',')
 def home(u):
  setv(u,{})
  if u in team():
+  if app_only() and not get('compact_menu:'+str(u)):
+   send(u,'Мини-приложение доступно через «Записаться» рядом с полем сообщения.',reply_markup={'remove_keyboard':True})
+   setv('compact_menu:'+str(u),True)
   rows=[key('🗓 Календарь','cal'),key('Сегодня','day:'+str(today())+':'),key('Недельный график','week'),key('💌 Открытые заявки','list'),key('📊 Сводка','stats')]
   if u==get('owner'):rows.append(key('Мила подключена · отключить' if get('mila') else '🎀 Подключить Милу','pair'))
   send(u,'🎀 Милая  /  '+name(u)+'\nОткрой Mini App кнопкой «Милая» рядом с полем сообщения.\n\n'+('Оба чата подключены.' if get('mila') else 'Сначала подключи Милу. Приём заявок пока закрыт.')+'\n\nСсылка для Instagram\n'+link('instagram')+'\nДля сторис\n'+link('stories'),*rows)
  elif app_only():
   text='Привет, милая! 🎀\nВыбери услугу, посмотри цены и найди удобное окошко в приложении. Мила подтвердит запись.\n\n'+addr
-  if APP_URL:send(u,text,reply_markup={'keyboard':[[{'text':'💅 Открыть запись','web_app':{'url':APP_URL+'/'}}]],'resize_keyboard':True,'is_persistent':True})
-  else:send(u,'Онлайн-запись пока не открыта. '+phone)
+  if APP_URL:send(u,text+'\n\nЧтобы открыть приложение, нажми «Записаться» рядом с полем сообщения.',reply_markup={'remove_keyboard':True})
+  else:send(u,'Онлайн-запись пока не открыта. '+phone,reply_markup={'remove_keyboard':True})
  else:
   send(u,'Привет, милая! 🎀\n\nОткрой календарь кнопкой «Милая» внизу чата или оставь заявку здесь. Выбери услугу, расскажи, когда удобно, а мы предложим точное время.\n\n'+addr,key('💅 Хочу записаться','new'),key('Мои заявки','list'),key('Адрес и контакты','info'))
 def card(u,r):
@@ -434,10 +437,11 @@ def api(method,**p):return post('https://api.telegram.org/bot'+TOKEN+'/'+method,
 def flush():
  for r in list(db.execute('SELECT * FROM queue WHERE due<=? ORDER BY id LIMIT 15',(now(),))):
   p=json.loads(r['body'])
+  if app_only() and 'keyboard' in p.get('reply_markup',{}):p['reply_markup']={'remove_keyboard':True}
   try:api('sendMessage',**p)
   except Exception as e:
    code=getattr(e,'code',0)
-   if code==400 and 'reply_markup' in p:
+   if code==400 and 'inline_keyboard' in p.get('reply_markup',{}):
     rows=p['reply_markup']['inline_keyboard'];p['reply_markup']['inline_keyboard']=[row for row in rows if 'url' not in row[0]]
    if r['tries']>=5 or code==403:
     db.execute('DELETE FROM queue WHERE id=?',(r['id'],))
