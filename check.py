@@ -1,0 +1,79 @@
+import bot as b
+b.BOT='Test';b.dbopen(':memory:')
+def h(u,a='',t=''):b.handle(u,t,a,'user_'+str(u))
+b.setv('inviteowner',['o_TEST',b.now()+60]);h(1,t='/start o_TEST');h(1,'pair');h(2,t='/start '+b.get('invitemila')[0]);h(1,'approve:2')
+assert b.team()==[1,2]
+date=b.today()+b.timedelta(days=2);d=str(date);week='week:'+str(date.weekday())
+h(2,week);h(2,t='10:00/90 12:00/60 15:00/90')
+h(2,'cal');h(2,'day:'+d+':');assert len(b.free(d))==3
+h(3,t='/start instagram');h(3,'new');h(3,'svc:0');h(3,t='утром');h(3,'skip');h(3,'here');a='send:'+b.get(3)['nonce'];h(3,a);h(3,a)
+assert not b.order(2) and b.order(1)['src']=='instagram'
+h(9,'take:1:1');assert not b.order(1)['worker']
+h(2,'take:1:1');h(1,'take:1:1');assert b.order(1)['worker']==2
+h(2,'pick:'+d+':600:1.2');h(2,'book:'+d+':600:1.2');assert len(b.free(d))==2
+h(3,'yes:1:3');assert b.order(1)['status']=='Подтверждена'
+h(2,'manual:'+d+':');h(2,t='10:30/60');assert b.get(2)['step']=='manualtime'
+h(2,t='12:00/90');h(2,t='Аня\nФренч\n@clientname')
+assert len(b.busy(d))==2
+h(2,'off:'+d);assert len(b.busy(d))==2 and not b.free(d)
+h(2,'reset:'+d);assert len(b.free(d))==1
+h(2,'book:'+d+':900:2.1');assert len(b.free(d))==1 and b.free(d)[0]['tm']==720
+h(2,'sure:2:2');assert len(b.free(d))==2
+h(2,'msg:1:4');h(2,t='Привет');h(3,'msg:1:4');h(3,t='Спасибо')
+h(2,'done:1:4');assert b.order(1)['status']=='Визит состоялся'
+for x in b.db.execute('select * from queue'):
+ q=b.json.loads(x['body'])
+ for row in q.get('reply_markup',{}).get('inline_keyboard',[]):
+  for button in row:assert len(button.get('callback_data','').encode())<=64
+print('OK')
+import webapp as web
+def call(uid,op,**kw):
+ with b.db:return web.call(dict(id=uid,first_name='Test'),dict(op=op,day=d,**kw))
+data=call(4,'get')
+assert not data['orders'] and 'busy' not in data and not data['admin']
+p=dict(tm=720,dur=60,ok=True,contact='test',note='foo',service=b.services[1])
+call(4,'request',**p)
+for u,op,kw in [(5,'request',p),(5,'manual',{}),(4,'confirm',dict(id=3,rev=1))]:
+ try:call(u,op,**kw)
+ except (PermissionError,ValueError):pass
+ else:raise AssertionError
+assert 'foo' not in str(call(5,'get'))
+call(2,'confirm',id=3,rev=1)
+assert b.order(3)['status']=='Подтверждена'
+call(1,'cancel',id=3,rev=2)
+assert len(b.free(d))==2
+call(2,'manual',time='12:00',dur=60,name='Маша',service='Френч',contact='@username')
+assert call(1,'get')['orders'][0]['username']=='username'
+b.TOKEN='TEST'
+try:web.auth('auth_date=0&hash=fake')
+except PermissionError:pass
+else:raise AssertionError
+print('Mini App OK')
+
+# Milaya: verified price sheet, add-on duration and manual confirmation.
+assert [x[2] for x in b.catalogue]==[40,30,60,30,40,None,None,None]
+assert b.price('Маникюр с покрытием + Снятие')==40
+assert web.length('Маникюр с покрытием + Снятие')==110
+d=str(b.today()+b.timedelta(days=12))
+call(2,'add',times='10:00/90 12:00/110 15:00/120')
+args=dict(ok=True,contact='Через Telegram',note='Нежный френч',service='Маникюр с покрытием + Снятие')
+try:call(6,'request',tm=600,dur=90,**args)
+except ValueError:pass
+else:raise AssertionError('Недостаточное время не отклонено')
+call(6,'request',tm=720,dur=110,**args)
+get=call(6,'get')
+r=get['mine'][0]
+assert (r['status'],r['tm'],r['price'])==('Новая',720,40)
+assert all('Нежный френч' not in str(call(u,'get')) for u in [6,7])
+assert call(2,'get')['orders'][0]['note']=='Нежный френч'
+call(2,'confirm',id=r['id'],rev=r['rev'])
+r=call(6,'get')['mine'][0]
+assert r['status']=='Подтверждена'
+call(6,'reschedule',id=r['id'],rev=r['rev'],tm=900,dur=120)
+r=call(6,'get')['mine'][0]
+assert (r['status'],r['tm'])==('Новая',900)
+assert 720 in [z['tm'] for z in b.free(d)] and 900 not in [z['tm'] for z in b.free(d)]
+call(6,'drop',id=r['id'],rev=r['rev'])
+assert not call(6,'get')['mine'] and 900 in [z['tm'] for z in b.free(d)]
+assert len(call(2,'get')['week'])==7
+print('Prices, add-on duration, privacy separation, confirmation, reschedule, cancellation OK')

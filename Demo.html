@@ -1,0 +1,286 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Милая • Календарь</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#271f26;--muted:#776e75;--accent:#a33361;--line:#eee8ec;--wash:#faeaf0;--green:#16745f}
+body{margin:auto;max-width:560px;background:#faf8f9;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.005em;padding:0 17px calc(105px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;letter-spacing:inherit;border:0;border-radius:12px;background:#f4f1f3;color:inherit;padding:12px;min-width:0}
+button,summary{cursor:pointer;font-size:14px;font-weight:600}button:active{transform:scale(.97)}button:disabled{color:#bab4b8;cursor:default}
+button.on,.primary{background:var(--accent);color:white}button:focus-visible,input:focus,select:focus{outline:2px solid #c26388}
+header,nav,.row,.month,.dates,.top,.legend,.appointment,.statusline{display:flex;align-items:center;gap:8px}
+header{height:68px;justify-content:space-between;background:white;margin:0 -17px;padding:0 17px;border-bottom:1px solid var(--line)}
+.brand{width:93px;height:48px;overflow:hidden}.brand img{width:116px;display:block;margin:-31px 0 0 -12px}
+.demo{display:flex;background:#f5f2f4;border-radius:12px;padding:3px;gap:2px}.demo button{font-size:12px;padding:8px 11px;background:none;border-radius:9px;color:var(--muted)}body[data-role=m] .demo button:first-child,body[data-role=c] .demo button:last-child{background:white;color:var(--accent);box-shadow:0 1px 5px #36102118}
+small,.hint{font-size:13px;color:var(--muted);font-weight:400}.hint{margin:4px 0 14px}
+h2,h3,b,strong{font-family:inherit;font-weight:600}h2,h3{letter-spacing:-.025em;margin:0;line-height:1.2}h2{font-size:27px}h3{font-size:19px}
+.top{justify-content:space-between;margin:21px 0 15px}.top button,.month button{display:grid;place-items:center;background:white;border:1px solid var(--line);padding:9px;border-radius:50%}
+svg{width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+section{background:white;margin:12px 0;border:1px solid var(--line);border-radius:20px;padding:16px;overflow-wrap:anywhere;box-shadow:0 3px 12px #40132c04}
+.month b{flex:1;font-size:17px;letter-spacing:-.025em}.month b:first-letter,.dates h3:first-letter{text-transform:uppercase}.month button{padding:7px}.month .today{background:var(--wash);color:var(--accent);border:0;border-radius:30px;font-size:12px;padding:8px 11px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px;margin:12px -5px 5px}.grid span{font-size:12px;color:var(--muted);padding:4px 0}.grid button{font-weight:500;justify-self:center;display:grid;justify-items:center;align-content:center;gap:2px;background:none;padding:0;width:min(100%,39px);aspect-ratio:1;border-radius:50%;font-size:15px}
+.grid .on{background:var(--ink);color:white}.grid i{display:flex;gap:3px;height:5px}.dot{display:inline-block;width:5px;height:5px;background:#31aa8b;border-radius:100%}.dot.pink{background:#e06796}.legend{justify-content:center;gap:6px;color:var(--muted);font-size:12px;margin:11px 0 0}.legend .dot{width:7px;height:7px}.legend .pink{margin-left:10px}
+.expand{width:100%;background:none;color:var(--accent);padding:10px 0 0;font-size:13px}.expand svg{width:15px}
+.dates{justify-content:space-between;margin:23px 0 11px}.dates button{font-size:13px;color:var(--accent);background:var(--wash);padding:9px 13px;border-radius:30px}
+.slots{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.slots button{background:white;border:1px solid #e6dbe0;font-size:16px;flex:1 0 26%;padding:10px 6px;line-height:1.3}.slots .on{background:var(--accent);border-color:var(--accent)}.slots small{display:block;font-size:12px;margin-top:3px}.slots .on small{color:white}
+.week button{flex:1;padding:10px 0;font-size:13px}
+nav{z-index:3;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+nav button,nav button.on{flex:1;display:grid;justify-items:center;gap:5px;font-size:12px;background:none;color:var(--muted);padding:6px 0}nav button.on{color:var(--accent)}nav svg{width:22px;height:22px}
+.appointment{align-items:flex-start;gap:13px}.hour{font-size:17px;font-weight:600;letter-spacing:-.025em}.hour small{display:block;margin-top:2px}.who{flex:1;border-left:2px solid #f0abc6;padding-left:13px;min-width:0}.who h3{font-size:17px}.who p{font-size:14px;margin:3px 0;color:var(--muted)}.statusline{justify-content:space-between;flex-wrap:wrap}.state{border-radius:30px;background:var(--wash);color:var(--accent);font-size:11px;padding:4px 8px;font-weight:600}.ok{color:var(--green);background:#e2f5ee}
+.row{flex-wrap:wrap}.row button{flex:auto;font-size:13px}.row button:first-child{color:var(--accent);background:var(--wash)}
+a{display:block;text-decoration:none;color:var(--accent);font-weight:600;margin:12px 0}p{margin:9px 0}label{display:block;font-weight:500;font-size:14px}input:not([type=checkbox]),select,form button{width:100%;margin:5px 0 14px;font-size:16px}input,select{background:#faf8fa;border:1px solid #e5dee2}input[type=checkbox]{accent-color:var(--accent)}form{margin-top:15px}form button{margin:13px 0 0}details+details{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}summary{color:var(--accent)}.details{margin-top:13px}.details summary{font-size:13px}.notice,#error{background:var(--wash);padding:10px;border-radius:12px}#error{position:sticky;top:3px;z-index:2}#error:empty{display:none}.wait{pointer-events:none}.wait .top svg{opacity:.35}#entry{scroll-margin:12px}.demoNote{text-align:center;color:#807780;font-size:12px;margin-top:20px}
+@media(max-width:355px){body{padding-inline:11px}header{margin:0 -11px}.month{gap:4px}.month b{font-size:15px}section{padding:12px}.top h2{font-size:23px}.grid button{font-size:14px}.slots{gap:4px}}
+.next{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:10px}section:has(.next){border-color:#e4b7c8}summary::marker{font-size:.8em}button{touch-action:manipulation}:root{--accent:#ac3166;--pink:#f293bd;--line:#f4dfe8;--wash:#fce3ee;--ink:#323032;--muted:#716970}
+body{background:#fff9fc;font:15px/1.35 Arial,sans-serif;letter-spacing:0;padding:0 20px 102px}
+header{display:none}header:has(.demo){display:flex;height:35px;background:transparent;justify-content:center;border:0;margin:0;padding:0}header .brand{display:none}.demo{padding:1px;background:#f7e9ef}.demo button{padding:4px 12px}
+h2,h3{letter-spacing:0;font:400 22px/1.25 Arial,sans-serif}h3{font-size:17px}small,.hint{color:var(--muted);font-size:13px}
+.logo{display:block;width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid #f8c3dc;background:white;flex:none}.hero{width:108px;height:108px;margin:22px auto 10px}
+.sheet{min-height:calc(100dvh - 40px);padding-top:22px;display:flex;flex-direction:column;gap:12px}
+body:has(.sheet){padding-bottom:0}
+.sheet .bottom{margin-top:auto;padding:16px 0 calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.between,.svc,.days,.tabs,.stamp,.steps,.prices,.footbar{display:flex;gap:10px;align-items:center}.between,.prices{justify-content:space-between}
+.steps{gap:6px}.steps span{background:var(--line);height:5px;border-radius:5px;flex:1}.steps .lit,.pink,.pink.on,button.primary,button.on,.chip.on{background:var(--pink);color:var(--ink)}
+button{border-radius:24px;font:inherit;line-height:1.2;background:white;overflow-wrap:anywhere}
+.big{font-weight:bold;width:100%;padding:15px 10px;border-radius:30px;min-height:52px;display:block;text-align:center}
+.outline{border:2px solid var(--pink);background:transparent;color:var(--accent)}
+section,.block{box-shadow:none;padding:16px;border:0;border-radius:20px;background:white;overflow-wrap:anywhere}
+.block{display:grid;gap:8px}.home{display:grid;gap:12px}.home .hero{margin-bottom:0}.home .block{text-align:left}.home .big{margin:0}.home h2{margin-bottom:1px}
+.stamp{gap:6px}.stamp i{font-style:normal;font-weight:bold;font-size:12px;color:var(--accent);border:2px solid var(--pink);border-radius:40px 40px 10px 10px;flex:1;aspect-ratio:.77;display:grid;place-items:center}.stamp .filled{background:var(--pink)}
+nav{border-top:1px solid var(--line);background:#fff9fc;padding:8px 20px calc(13px + env(safe-area-inset-bottom))}
+nav button,nav button.on{font-size:12px;font-weight:400;padding:0;background:transparent}nav button.on{font-weight:bold;color:var(--accent)}nav svg{width:25px;height:25px}
+.tabs,.days{gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}.tabs button{padding:13px 15px;flex:none}.svc{border:2px solid var(--line);border-radius:18px;text-align:left;width:100%;padding:13px 14px;min-height:64px;gap:12px}
+.svc.selected{background:var(--wash);border-color:var(--pink)}.svc span{flex:1}.svc small{display:block;margin-top:2px}.svc i{flex:none;width:28px;height:28px;border:2px solid var(--pink);border-radius:12px;font-style:normal;display:grid;place-items:center}.svc.selected i{background:var(--pink)}
+.days button{flex:0 0 calc((100% - 24px)/4);border-radius:17px;display:grid;place-items:center;padding:11px 1px}.days b{font-size:18px}.days small{font-size:11px;color:inherit}.days button:disabled{color:#655f63}.master button{flex-basis:calc((100% - 32px)/5)}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.times button{border:2px solid var(--pink);color:var(--accent);font-weight:bold;font-size:17px;min-height:66px;border-radius:40px 40px 11px 11px}.times button.on{color:var(--ink)}
+.back{font-size:13px;padding:2px;background:transparent;color:var(--muted)}.plain{background:transparent;padding:6px;color:var(--muted);text-decoration:underline}
+.block.pink{background:var(--pink)}.prices:last-child:not(:first-child){border-top:1px solid var(--line);padding-top:12px;font-weight:bold}
+.history{display:grid;gap:14px}.history .block{display:flex;justify-content:space-between}.history b{color:var(--accent)}
+.timeline{position:relative;margin:10px 0 16px}.tick{border-top:1px solid var(--line);position:absolute;left:0;right:0;font-size:12px;color:var(--muted)}.event{position:absolute;left:53px;right:0;padding:6px 12px;text-align:left;background:var(--wash);border-radius:14px;font-size:13px;overflow:hidden}.event b{display:block}.event.gap{background:transparent;border:2px dashed var(--pink);color:var(--accent)}.event.pause{background:#ebe7e9}.event.pending{background:var(--pink)}
+.footbar{position:sticky;bottom:72px;background:#fff9fc;padding:10px 0;z-index:2}.footbar button{flex:1}.sheet a.big{margin:0}.sheet strong{font-size:30px;font-weight:400}
+dialog{max-width:min(92%,500px);border:none;border-radius:22px;background:#fff9fc;color:inherit;padding:15px;width:100%}dialog::backdrop{background:#42223855}
+@media(max-width:360px){body{padding-inline:13px}.svc{padding:10px;gap:7px}.tabs button{padding:11px}.stamp{gap:4px}.stamp i{font-size:10px}}
+
+.booking-note{color:var(--ink)}.booking-note span{color:var(--muted);font-weight:400}.booking-note input{margin-bottom:0}
+.event small{display:block;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.times button:focus-visible,.svc:focus-visible,.big:focus-visible{outline:2px solid #8a2957;outline-offset:3px}
+.svc span{min-width:0}.svc>b:last-child{flex:none}.times button{min-width:0}
+@media(min-width:650px){body{max-width:510px;margin-inline:auto}nav{width:min(100%,510px);left:50%;transform:translateX(-50%)}}
+.history b{white-space:nowrap;flex:none}.history .block{gap:12px}
+
+body[data-role=m] header:not(:has(.demo))+div+main{padding-top:22px}.home .block{color:var(--ink)}.times .on{background:var(--pink)}.master{margin:10px 0}.sheet:has(+.demoNote){padding-bottom:0}body:has(.sheet+nav) .sheet{min-height:calc(100dvh - 90px);padding-bottom:85px}.row .big{flex:1;font-size:14px}.sheet:has(+nav){padding-bottom:80px}.sheet .bottom small{color:#665b62}</style>
+
+<header><div class="brand"><img alt="Милая" src="data:image/jpeg;base64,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mO8sNPXHNVlr6Oqt9bNQ11PLTVMDyySKRpDmHuIPJfQVaBta2YWfXdEZcMorxE3EFY1vMfgyD4zfnHTqCFMUWX1Zpy76Wvc1ovVIaepj4jq2RvRzTyLeHMeRwQQMQgIiICIiAiIgIiICIiAiLcdk+hK/XepG0MO9DQw4fW1IHCNncPyjjAHt5AoO/ZHs6uWvbxuM36a1QOHuurxwaPwG97iOnIDiegNwtN2S2aes1PaLRStpqSBuGMbzJ6knqT1Kabsls09Zqe0WilbTUkDcMY3mT1JPUnqVk0BERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERBqG07Qtp11YTQ1zRFVRAupKtrcuhd9bTwy3r4EAinOsdN3bSl9ms94p+xqIuLXDiyRnR7T1afm5EAggX1WobT9CWrXVhdQ1rRFVxAuo6po9aF+PnacDI6juIBAUhRZLUlluOnb3U2e605gq6Z+65vQjoQeoIwQeoWNQEREBERAREQERfpjHyPaxjS5ziGta0ZJPIAAIMro/Ttz1VqCmslph7Sondxcfgxs6vcejQP3DiQFdTZ9pO2aM01BZra3Ib608xGHTSEcXH5MAdAAOi1nYRoBmitLtmrIm+/Ve0SVTusQ5tiB7m9e8554CkhAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERBGu3PZvDrex+66COOO+UbSaZ/Ads3mYnH6CeR8yqgVME1LUyU9TE6KaJ5Y9jxgscDggg8jkYwvoSq/elDs9EsJ1vaKf7ZGA25RsHwm8my47xwB8MHoSgrmiIgIiICIiAp09GDZ9743Aazu0GaOkeW0DHDhJKOb8dzeQ/K/oqJtDacq9V6qobFRDD6mQB78ZEbBxc8+AAJ8TgdVeSyWyjs1opbVQRCKlpImxRMHRoGBnx8UHuREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQF1VEMNRTyU88TZIZGlj2OAIc0jBBHcu1EFLttehJdDasfDCx5tNXmWhkPHDc8Yye9pIHlu9/DQ1dza9o+LWmiau1Na0VkY7eieeG7K0HAz0BGWnzz0VJ54pYJ3wTRujljcWvY4YLSDggjoc8MIOtERARFsWzjTcurNaW2xRgiOeUGdzfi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"></div><div class=demo><button onclick="isAdmin=true;go('cal')">Мила</button><button onclick="isAdmin=false;screen='home';go('cal')">Клиентка</button></div></header><div id="error"></div><main>Загружаем календарь…</main>
+<script>
+const tg=window.Telegram?.WebApp,root=document.querySelector('main'),err=document.querySelector('#error'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),pad=n=>String(n).padStart(2,'0'),clock=t=>pad(Math.floor(t/60))+':'+pad(t%60),btn=(s,fn,cl='')=>'<button type="button" class="'+cl+'" onclick="'+fn+'">'+s+'</button>';
+let data,day='',mode='cal',choice=null,moving=null,idx=0,busy=false;
+tg?.ready();tg?.expand();
+
+let isAdmin=false,customer={name:'Катя',admin:false,today:'2026-12-28',day:'2026-12-29',mine:['2026-12-08','2026-11-14','2026-10-20'].map((day,i)=>({day,status:'Визит состоялся',price:i===2?60:40,service:['Маникюр с покрытием + Снятие','Маникюр с покрытием','Наращивание / реконструкция архитектуры'][i]})),range:{}}
+for(let j=0;j<35;j++)customer.range[new Date(Date.UTC(2026,11,28+j)).toISOString().slice(0,10)]=[600,730,840,975,1085].slice(0,j===1?5:j%4===0?0:4-j%4).map(tm=>({tm,dur:120}))
+async function request(op,p={}){
+ if(op!='get')return {message:'Демо без сохранения'}
+ if(!isAdmin)return customer
+ let d=day||'2026-12-29',days={},n=Number(d.slice(-2))
+ for(let i=1;i<=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();i++)days[i]=[1,i===n?2:i%5]
+ let week={};let at=new Date(d+'T12:00:00Z');at.setUTCDate(at.getUTCDate()-(at.getUTCDay()+6)%7);for(let i=0;i<7;i++){let dd=new Date(at.getTime()+i*86400000).toISOString().slice(0,10);week[dd]=[1,dd===d?2:i%3]}
+ let busy=[{id:7,name:'Аня',slot:'10:00–11:30',service:'Маникюр с покрытием',price:40,status:'Подтверждена',worker:'Мила',contact:'Через бота',mine:true,client:0,note:'Нежный френч',tm:600,dur:90},{id:9,name:'Перерыв',slot:'12:00–13:00',service:'Перерыв',status:'Подтверждена',worker:'Мила',tm:720,dur:60},{id:8,name:'Катя',slot:'14:00–15:50',service:'Маникюр с покрытием + Снятие',price:40,status:'Новая',contact:'Через бота',note:'Новый дизайн',tm:840,dur:110}]
+ return {admin:true,day:d,days,week,today:'2026-12-29',schedule:Array(7).fill('10:00/90 14:00/110 16:15/100'),busy,orders:busy.filter(r=>r.id!==7&&r.id!==9),slots:[{tm:975,dur:100}]}
+}
+async function load(op='get',p={}){
+ if(busy)return;busy=true;document.body.classList.add('wait');err.textContent='';
+ try{if(op!=='get'){let v=await request(op,p);choice=null;moving=null;if(false){root.innerHTML='<section><h2>Спасибо, милая!</h2>'+esc(v.message)+'</section>'+btn('В чат','tg.close()','primary');return}err.textContent=v.message}
+ data=await request('get');if(data.closed){root.innerHTML='Онлайн-запись пока закрыта. Позвони нам +375 25 976 15 86';return}
+ day=data.day;document.body.dataset.role=data.admin?'m':'c';render()
+ }catch(e){err.textContent=e.message; if(!data)root.innerHTML=btn('Повторить','load()')}
+ finally{busy=false;document.body.classList.remove('wait')}
+}
+function go(m){scrollTo(0,0);mode=m;moving=null;choice=null;load()}
+function dateGo(x){day=x;choice=null;load()}
+function month(n){full=true;let [y,m]=day.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1));dateGo(x.toISOString().slice(0,10))}
+
+const paths={
+ cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M3 10h18 M8 3v4 M16 3v4 M8 15h2 M14 15h2',
+ orders:'M3 5h18v14H3z M3 6l9 7 9-7',
+ week:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z',
+ prev:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',
+ refresh:'M20 11a8 8 0 1 0-2 6 M20 4v7h-7'
+};
+const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+let full=false;
+const fmt=opts=>new Date(day+'T12:00:00').toLocaleDateString('ru-RU',opts)
+function calendar(){
+ let [y,m,d]=day.split('-').map(Number),skip=(new Date(y,m-1,1).getDay()+6)%7,compact=data.admin&&!full&&!moving;
+ let h='<section><div class=month><b>'+fmt({month:'long'})+' '+y+'</b>'+btn('Сегодня','dateGo(data.today)','today')+btn(ico('prev'),'month(-1)')+btn(ico('next'),'month(1)')+'</div><div class=grid>'+'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(v=>'<span>'+v+'</span>').join('');
+ let first=compact?Math.max(1,d-(d+skip-1)%7):1;
+ if(first===1)h+='<b></b>'.repeat(skip);
+ for(let [n,[f,b]] of Object.entries(data.days)){
+ if(n<first||compact&&+n>d+6-(d+skip-1)%7)continue;
+ let date=day.slice(0,8)+pad(n);
+ h+='<button '+(!data.admin&&!f?'disabled':'')+' class="'+(+n===d?'on':'')+'" onclick="dateGo(\''+date+'\')">'+n+'<i>'+(f?'<em class=dot></em>':'')+(b?'<em class="dot pink"></em>':'')+'</i></button>'}
+ return h+'</div><div class=legend><i class=dot></i> Свободно '+(data.admin?'<i class="dot pink"></i> Есть записи':'')+'</div>'+(data.admin&&!moving?btn((full?'Свернуть месяц ':'Весь месяц ')+ico(full?'up':'down'),'full=!full;render()','expand'):'')+'</section>'
+}
+function order(id){return data.orders.find(r=>r.id===id)||data.busy.find(r=>r.id===id)}
+function action(op,id){let r=order(id);if(['cancel','done','confirm'].includes(op)&&!confirm('Подтвердить действие с записью №'+id+'?'))return;
+ let message=op==='message'?prompt('Сообщение для клиентки'):'';if(op==='message'&&!message)return;
+ load(op,{id,rev:r.rev,message})}
+function upcoming(){
+ const c=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+ return data.busy.find(r=>!['Визит состоялся','Отмена'].includes(r.status)&&day>=data.today&&(day>data.today||r.slot.match(/\d\d:\d\d/)?.[0]>=c))?.id
+}
+function card(r){
+ let active=!['Отмена','Визит состоялся'].includes(r.status),b=(label,op)=>btn(label,"action('"+op+"',"+r.id+")")
+ let direct=/^[a-zA-Z0-9_]{5,32}$/.test(r.username||"")?'https://t.me/'+r.username:r.client?'tg://user?id='+r.client:''
+ let hours=(r.slot||'').match(/(\d\d:\d\d)–(\d\d:\d\d)/)
+ return '<section>'+(mode==='cal'&&upcoming()===r.id?'<div class=next>Ближайшая запись</div>':'')+'<div class=appointment>'+(hours?'<div class=hour>'+hours[1]+'<small>'+hours[2]+'</small></div>':'')+'<div class=who><div class=statusline><h3>'+esc(r.name)+'</h3><span class="state '+(r.status==='Подтверждена'?'ok':'')+'">'+esc(r.status)+'</span></div><p>'+esc(r.service)+'</p>'+(mode==='orders'||!hours?'<small>'+esc(r.slot||r.wish)+'</small>':'')+'</div></div>'+(direct?'<a href="'+direct+'">Написать в Telegram ↗</a>':'')+'<details class=details><summary>Детали и действия</summary><p>№'+r.id+' '+esc(r.worker)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.contact)+'</p><div class=row>'+(active?(!r.worker?b('Беру','take'):'')+(r.slot&&['Новая','В работе'].includes(r.status)?b('Подтвердить','confirm'):'')+(r.client&&r.mine?b('Через бота','message'):'')+btn(r.slot?'Перенести':'Выбрать время','move('+r.id+')')+(r.status==='Подтверждена'?b('Пришла','done'):'')+b('Отменить','cancel'):'')+'</div></details></section>'
+}
+function move(id){moving=order(id);mode='cal';choice=null;render();scrollTo(0,0)}
+function submitForm(e,op){e.preventDefault();let p=Object.fromEntries(new FormData(e.target));if(op==='request'){p.ok=true;p.tm=choice.tm;p.dur=choice.dur;p.note=p.note||'Без пожеланий'}if(op==='week')p.idx=idx;load(op,p)}
+function form(op,content,label){return '<form onsubmit="submitForm(event,\''+op+'\')">'+content+'<button class=primary>'+label+'</button></form>'}
+function field(label,n,value='',type='text'){return '<label>'+label+'<input required maxlength="90" type="'+type+'" name="'+n+'" value="'+esc(value)+'"></label>'}
+function selectSlot(i){
+ choice=data.slots[i];if(moving){if(confirm('Изменить время записи №'+moving.id+'? Предыдущее время освободится.'))load('move',{id:moving.id,rev:moving.rev,...choice});return}
+ render();document.querySelector('#entry')?.scrollIntoView({behavior:'smooth'})}
+function schedule(){return '<section><h3>График по дням недели</h3><p>Выбери день и укажи начала сеансов через пробел. Число после / означает минуты. Оставь поле пустым для выходного.</p><div class="slots week">'+'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map((v,i)=>btn(v,'idx='+i+';render()',i===idx?'on':'')).join('')+'</div><p>Например, 10:00/90 12:00/60 15:30/120</p>'+form('week','<input name=times value="'+esc(data.schedule[idx])+'">','Сохранить день недели')+'Даты с ручными изменениями сохранят свой график.</section>'}
+const catalog=[["Маникюр с покрытием",90,40],["Гигиенический маникюр",45,30],["Наращивание / реконструкция архитектуры",120,60],["Гигиенический педикюр",60,30],["Педикюр с покрытием",90,40],["Снятие",20,null],["Ремонт ногтя",15,null],["Дизайн",15,null]], demo=true;
+let bookingNote='',screen='home',base=0,extras=[],selectedDay='',pick=null,transfer=null,subscribed=false,windowStart='',adminSelected=null
+const logo=(hero=false)=>'<img alt="Милая" class="logo '+(hero?'hero':'')+'" src="'+document.querySelector('.brand img').src+'">'
+const pretty=(d,opts={weekday:'long',day:'numeric',month:'long'})=>{let s=new Date(d+'T12:00:00').toLocaleDateString('ru',opts);return s[0].toUpperCase()+s.slice(1)}
+const lengthText=m=>[Math.floor(m/60)?Math.floor(m/60)+' ч':'',m%60?m%60+' мин':''].join(' ').trim()
+const ids=()=>[base,...extras],need=()=>ids().reduce((v,i)=>v+catalog[i][1],0),rub=v=>v==null?'Уточним':v+' р.',serviceText=()=>ids().map(i=>catalog[i][0]).join(' + ')
+const plural=(v,a,b,c)=>v%100>=11&&v%100<=14?c:v%10===1?a:v%10>=2&&v%10<=4?b:c
+const block=s=>'<div class=block>'+s+'</div>',big=(s,fn,outline=false)=>btn(s,fn,'big '+(outline?'outline':'pink'))
+const hoursFor=d=>(data.range[d]||[]).filter(s=>s.dur>=need())
+const earliest=()=>Object.keys(data.range).find(k=>hoursFor(k).length)
+const deposit=()=>'<div class=stamp>'+Array.from({length:6},(_,i)=>'<i class="'+(i<3?'filled':'')+'">'+(i===5?'−50%':'')+'</i>').join('')+'</div>'
+paths.home='M3 11l9-8 9 8 M5 10v11h5v-6h4v6h5V10'
+paths.bonus='M3 7h18v4H3z M5 11v10h14V11 M12 7v14 M12 7C1 7 6-3 12 7C18-3 23 7 12 7'
+function customerNav(){
+ return '<nav>'+[['home','Главная','home'],['record','Записи','cal'],['bonus',demo?'Бонусы':'Визиты','bonus']].map(([m,title,k])=>btn(ico(k)+title,"view('"+m+"')",screen===m?'on':'')).join('')+'</nav>'
+}
+function view(m){screen=m;err.textContent='';render();scrollTo(0,0)}
+function activeOrder(){return data.mine.find(r=>!['Визит состоялся','Отмена'].includes(r.status))}
+function past(){return data.mine.filter(r=>r.status==='Визит состоялся')}
+function prefill(r){
+ let list=(r?.service||'').split(' + ').map(s=>catalog.findIndex(v=>v[0]===s))
+ base=list[0]>=0&&list[0]<5?list[0]:0;extras=list.filter(i=>i>=5)
+}
+function start(repeat=false){transfer=null;bookingNote='';prefill(repeat?past()[0]:null);subscribed=false;repeat?chooseTime():view('services')}
+function homeScreen(){
+ const r=activeOrder(),prev=past()[0];prefill(prev)
+ let d=earliest(),time=d?clock(hoursFor(d)[0].tm):''
+ return '<div class=home>'+logo(true)+'<h2>Привет, '+esc(data.name||'милая')+'</h2>'+
+ (r?block('<small>'+esc(r.status)+'</small><h3>'+esc(r.slot||r.service)+'</h3>'+esc(r.service))+big('Открыть запись',"view('record')"):
+ block('<small>Ближайшей записи нет</small><h3>'+(prev?'Пора обновить маникюр':'Давай выберем время')+'</h3>'+(prev?'<small>Прошлый визит '+(demo?'3 недели назад':prev.day?pretty(prev.day,{day:'numeric',month:'long'}):'состоялся')+'</small>':''))+
+ (prev&&prev.price?big('Повторить: '+esc(prev.service.replace('Маникюр с покрытием','покрытие').replace(' + Снятие',' и снятие'))+', '+(extras.length?'от ':'')+rub(prev.price),'start(true)'):'')+big(prev?'Выбрать другие услуги':'Выбрать услуги','start()',!!prev))+
+ (demo?block('<b>Ещё 2 визита до скидки 50%</b>'+deposit()):block('<b>Милая студия</b>Молодечно, Будавников, 15А, 1 этаж'))+
+ (!r?block('<b>Ближайшее окошко</b><small>'+(d?pretty(d)+', '+time:'Уточни у мастера в чате')+'</small>'):'')+'</div>'+customerNav()
+}
+function step(n,back){return '<div class=steps>'+[1,2,3].map(i=>'<span class="'+(n>=i?'lit':'')+'"></span>').join('')+'</div><div class=between><small>Шаг '+n+' из 3</small>'+btn('‹ Назад',back,'back')+'</div>'}
+function svc(i){
+ let [name,min,cost]=catalog[i],on=ids().includes(i)
+ return btn('<i>'+(on?'✓':'')+'</i><span><b>'+name+'</b><small>'+lengthText(min)+'</small></span><b>'+rub(cost)+'</b>','choose('+i+')','svc '+(on?'selected':''))
+}
+function choose(i){if(i<5)base=i;else extras=extras.includes(i)?extras.filter(x=>x!==i):[...extras,i];render()}
+function servicesScreen(){
+ let group=base<2?0:base===2?1:2
+ return '<div class=sheet>'+step(1,"view('home')")+'<div class=between><h2>Что делаем?</h2>'+logo()+'</div><div class=tabs>'+['Маникюр','Наращивание','Педикюр'].map((s,i)=>btn(s,'choose('+[0,2,4][i]+')',i===group?'on':'')).join('')+'</div>'+[[0,1],[2],[4,3]][group].map(svc).join('')+'<small>Добавить к записи</small>'+[5,6,7].map(svc).join('')+'<div class=bottom><small>Выбрано '+ids().length+' · '+lengthText(need())+' · '+rub(catalog[base][2])+(extras.length?' + дополнения по согласованию':'')+'</small>'+big('Выбрать время','chooseTime()')+'</div></div>'
+}
+function chooseTime(){
+ selectedDay=earliest()||Object.keys(data.range)[0]||data.today;pick=null;subscribed=false
+ let keys=Object.keys(data.range);windowStart=keys[Math.max(0,keys.indexOf(selectedDay)-1)]
+ view('time')
+}
+function strip(master=false){
+ let dates=master?Object.keys(data.week||{}):Object.keys(data.range)
+ return '<div class="days '+(master?'master':'')+'">'+dates.map(d=>{
+ let count=master?(data.week[d][0]||data.week[d][1]?String(data.week[d][1]):'—'):hoursFor(d).length
+ return '<button '+(!master&&!count?'disabled':'')+' data-date="'+d+'" class="'+(d===(master?day:selectedDay)?'on':'')+'" onclick="'+(master?'dateGo':'changeDay')+'(this.dataset.date)">'+pretty(d,{weekday:'short'}).toLowerCase()+'<b>'+Number(d.slice(-2))+'</b><small>'+(master?count:count?count+' '+plural(count,'окно','окна','окон'):'занято')+'</small></button>'
+ }).join('')+'</div>'
+}
+function changeDay(d){selectedDay=d;pick=null;subscribed=false;render()}
+function timeScreen(){
+ let slots=hoursFor(selectedDay),noteBox=pick&&!transfer?'<label class=booking-note>Пожелания к визиту <span>(необязательно)</span><input id=booking-note onchange="bookingNote=this.value" maxlength=260 placeholder="Например, хочу френч" value="'+esc(bookingNote)+'"></label>':''
+ return '<div class=sheet>'+step(2,transfer?"view('record')":"view('services')")+'<h2>Когда удобно?</h2><small>'+pretty(selectedDay,{month:'long'})+', нужно '+lengthText(need())+'</small>'+strip()+
+ ['Утро','День','Вечер'].map((l,i)=>{let subset=slots.filter(s=>(s.tm<720?0:s.tm<1080?1:2)===i);return !subset.length?'':'<small>'+l+'</small><div class=times>'+subset.map(s=>btn(clock(s.tm),'pick=hoursFor(selectedDay)['+slots.indexOf(s)+'];subscribed=false;render()',pick?.tm===s.tm?'on':'')).join('')+'</div>'}).join('')+
+ (!slots.length?'<p>На ближайшие 35 дней подходящих окошек нет. Напиши Миле в чате.</p>':'')+
+ '<div class=bottom>'+noteBox+(pick?big(subscribed?'Уведомление включено':'Сообщить о более раннем окошке','subscribe()',true)+big((transfer?'Перенести на ':'Записаться на ')+clock(pick.tm),'sendRequest()'):'<small>Выбери удобное время по Минску</small>')+'</div></div>'
+}
+async function subscribe(){try{if(!subscribed&&!demo)await request('early',{day:selectedDay,need:need(),tm:pick.tm});subscribed=true;render()}catch(e){err.textContent=e.message}}
+async function sendRequest(){
+ if(!pick||busy)return
+ if(!confirm(transfer?'Перенести запись? Старое время освободится.':'Отправить заявку Миле и администратору? Они увидят твоё имя и контакт Telegram. Стоимость дополнений согласуем отдельно.'))return
+ await mutate(transfer?'reschedule':'request',{day:selectedDay,service:serviceText(),...pick,contact:'Через Telegram',note:(document.querySelector('#booking-note')?.value?.trim()||bookingNote.trim()).replace(/[\r\n]+/g,' ')||'Без пожеланий',ok:true,id:transfer?.id,rev:transfer?.rev})
+}
+async function mutate(op,p){
+ if(busy)return;busy=true
+ try{
+ if(demo){if(op==='drop')data.mine=data.mine.filter(r=>r.id!==p.id);else data.mine=[{id:100,rev:1,day:p.day,tm:p.tm,service:p.service,price:catalog[base][2],status:'Новая',note:p.note,dur:need(),slot:clock(p.tm)},...past()]}
+ else{await request(op,p);data=await request('get')}
+ transfer=null;view(op==='drop'?'home':'record')
+ }catch(e){err.textContent=e.message}finally{busy=false}
+}
+function record(){
+ let r=activeOrder()
+ if(!r)return '<div class=home>'+logo(true)+'<h2>Мои записи</h2>'+block('Нет активных записей')+big('Записаться','start()')+'</div>'+customerNav()
+ prefill(r)
+ const confirmed=r.status==='Подтверждена',title=confirmed?'Вы записаны':'Заявка отправлена'
+ return '<div class=sheet>'+step(3,"view('home')")+'<h2>'+title+'</h2><div class="block pink">'+(r.day?'<strong style="font-size:40px">'+clock(r.tm)+'</strong>'+pretty(r.day)+'<div>Окончание около '+clock(r.tm+need())+'</div>':esc(r.service))+'</div>'+
+ block(r.service.split(' + ').map(s=>'<div class=prices><span>'+esc(s)+'</span><b>'+rub(catalog.find(c=>c[0]===s)?.[2])+'</b></div>').join('')+'<div class=prices>Оплата на месте<b>'+(extras.length?'от ':'')+rub(r.price)+'</b></div>')+
+ block('<b>Молодечно, Будавников, 15А, 1 этаж</b><small>'+(confirmed?'Напомним за 24 часа и за 2 часа':'Дождись подтверждения Милы в Telegram')+'</small>')+
+ '<div class=row><a class="big outline" target="_blank" rel="noopener" href="https://yandex.by/maps/?text=Молодечно%20Будавников%2015А">Маршрут</a>'+(confirmed&&r.day?calendarLink(r):'')+'</div><div class=bottom>'+big('Перенести запись','transfer=activeOrder();chooseTime()')+btn('Отменить запись',"if(confirm('Отменить запись?'))mutate('drop',activeOrder())",'plain')+'</div></div>'
+}
+function calendarLink(r){
+ let at=m=>new Date(Date.parse(r.day+'T00:00:00+03:00')+m*60000).toISOString().replaceAll('-','').replaceAll(':','').replace('.000','')
+ return '<a class="big outline" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.service)+'&dates='+at(r.tm)+'/'+at(r.tm+need())+'&location=Молодечно%20Будавников%2015А">В календарь</a>'
+}
+function bonus(){
+ return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+(demo?'<div class="block pink"><strong>3 из 5</strong>Ещё 2 визита, и на следующий скидка 50%</div>'+deposit()+'<small>Демо программы лояльности. Скидка пока не действует.</small>':'')+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(demo?'<b>+1</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'+customerNav()
+}
+function displayClient(){
+ root.innerHTML=({home:homeScreen,services:servicesScreen,time:timeScreen,record,bonus})[screen]()
+ alignDays()
+}
+function alignDays(){const list=root.querySelector('.days'),el=list?.querySelector('.on');if(el)list.scrollLeft=Math.max(0,el.offsetLeft-list.offsetLeft-el.offsetWidth-8)}
+function master(){
+ const events=[...data.busy.map(r=>({...r,kind:r.service==='Перерыв'?'pause':r.status==='Подтверждена'?'booked':'pending'})),...data.slots.map((s,i)=>({...s,kind:'gap',index:i}))].sort((a,b)=>a.tm-b.tm)
+ let start=Math.floor(Math.min(600,...events.map(s=>s.tm))/60),end=Math.ceil(Math.max(1140,...events.map(s=>s.tm+s.dur))/60)
+ let people=data.busy.filter(r=>r.service!=='Перерыв')
+ return '<div class=between><h2>'+pretty(day,{weekday:'long',day:'numeric'})+'</h2>'+logo()+'</div><div class=between>'+btn('‹','month(-1)')+btn(fmt({month:'long',year:'numeric'}),'full=!full;render()')+btn('Сегодня','dateGo(data.today)')+btn('›','month(1)')+'</div>'+(full?calendar():strip(true))+
+ '<p class=hint>'+people.length+' '+plural(people.length,'запись','записи','записей')+' · '+people.reduce((s,r)=>s+(r.price||0),0)+' р. по прайсу'+(people.some(r=>r.price==null||r.service.includes(' + '))?' · доплаты по согласованию':'')+'</p>'+
+ '<div class=timeline style="height:'+((end-start)*64+24)+'px">'+Array.from({length:end-start+1},(_,i)=>'<div class=tick style="top:'+i*64+'px">'+clock((start+i)*60)+'</div>').join('')+
+ events.map((s,i)=>'<button class="event '+s.kind+'" style="top:'+((s.tm-start*60)*64/60)+'px;height:'+Math.max(20,s.dur*64/60-1)+'px" onclick="eventDetail('+i+')"><b>'+clock(s.tm)+(s.kind==='gap'?' свободно':' – '+clock(s.tm+s.dur))+'</b>'+(s.kind==='gap'?'Нажмите, чтобы записать':s.kind==='pause'?'Перерыв':esc(s.name)+', '+esc(s.service)+(s.note?'<small>'+esc(s.note)+'</small>':''))+'</button>').join('')+'</div><div class=footbar>'+big('Перерыв','entry(true)',true)+big('Новая запись','entry(false)')+'</div><dialog></dialog>'
+}
+function eventDetail(i){
+ let s=[...data.busy,...data.slots.map((x,index)=>({...x,index}))].sort((a,b)=>a.tm-b.tm)[i]
+ if(s.index!=null)return entry(false,s)
+ modal(card(s))
+}
+function modal(content){
+ let dialog=root.querySelector('dialog');dialog.innerHTML='<div class=between><b>Календарь</b>'+btn('Закрыть',"this.closest('dialog').close()")+'</div>'+content;dialog.showModal();let d=dialog.querySelector('details');if(d)d.open=true
+}
+function entry(pause,s){
+ const extra=pause?'<input type=hidden name=name value="Перерыв"><input type=hidden name=contact value="—"><input type=hidden name=service value="Перерыв">':field('Имя','name')+'<label>Услуга<select name=service onchange="this.form.dur.value=this.selectedOptions[0].dataset.min">'+catalog.slice(0,5).map(v=>'<option data-min='+v[1]+'>'+v[0]+'</option>').join('')+'</select></label>'+field('Телефон, @username или прочерк','contact')
+ modal(form('manual',extra+field('Время','time',s?clock(s.tm):'','time')+field('Минут','dur',s?s.dur:pause?60:90,'number'),pause?'Сохранить перерыв':'Добавить запись')+(s?btn('Убрать окно',"load('close',{tm:"+s.tm+"})"):''))
+}
+function render(){
+ if(!data.admin)return displayClient()
+ 
+ let a=data.admin,titles=['Календарь','Заявки','График'],modes=['cal','orders','week'];
+ let h=a?'<nav>'+titles.map((l,i)=>btn(ico(modes[i])+l+(i===1?' ('+data.orders.length+')':''),"go('"+modes[i]+"')",mode===modes[i]?'on':'')).join('')+'</nav>':'';
+ if(mode==='cal'&&!moving){root.innerHTML=h+master()+'<section><details><summary>Изменить часы этого дня</summary>'+form('add',field('Например, 16:00/90','times'),'Добавить часы')+btn('Закрыть день',"if(confirm('Убрать свободные часы?'))load('off')")+btn('По графику',"load('reset')")+'</details></section>'+btn('Обновить','load()');alignDays();return}
+ h+='<div class=top><h2>'+(a?['Расписание','Заявки','График работы'][modes.indexOf(mode)]:'Выбери дату')+'</h2>'+btn(ico('refresh'),'choice=null;load()')+'</div>';
+ if(!a)h+='<div class=hint>Молодечно, Будавников, 15А · 1 этаж</div>';
+ if(mode==='week')h+=schedule();
+ else if(mode==='orders')h+=data.orders.map(card).join('')||'<p>Открытых заявок нет</p>';
+ else{
+ if(moving)h+='<p class=notice>Выбери время для №'+moving.id+' '+esc(moving.name)+'</p>';
+ h+=calendar()+'<div class=dates><h3>'+fmt({weekday:'long',day:'numeric',month:'long'})+'</h3>'+(a&&!moving?btn('＋ Запись',"document.querySelector('#manual').open=true;document.querySelector('#manual').scrollIntoView({behavior:'smooth'})"):'')+'</div><small>Свободное время · Минск</small><div class=slots>';
+ h+=data.slots.map((s,i)=>btn(clock(s.tm)+' <small>'+s.dur+' мин</small>','selectSlot('+i+')',choice===s?'on':'free')).join('')||'Нет свободных окошек на этот день.';h+='</div>';
+ if(a&&!moving){
+ h+='<section id=entry><details id=manual '+(choice?'open':'')+'><summary>Записать вручную</summary>'+form('manual',field('Имя','name')+field('Услуга','service','Маникюр')+field('Телефон, @username или прочерк','contact')+field('Начало','time',choice?clock(choice.tm):'','time')+field('Длительность, мин','dur',choice?.dur||90,'number'),'Добавить запись')+'</details>';
+ if(choice)h+=btn('Убрать окно '+clock(choice.tm),"load('close',{tm:choice.tm})")
+ h+='<details><summary>Изменить часы этого дня</summary>'+form('add',field('Например, 16:00/90','times'),'Добавить часы')+'<div class=row>'+btn('Закрыть день',"if(confirm('Убрать свободные часы?'))load('off')")+btn('По графику',"if(confirm('Вернуть обычные часы?'))load('reset')")+'</div></details></section>'
+ h+=data.busy.map(card).join('');
+ }else if(!a&&choice)h+='<section id=entry><h3>'+clock(choice.tm)+' · '+choice.dur+' мин</h3>'+form('request','<label>Услуга<select name=service>'+['Маникюр с покрытием','Маникюр без покрытия','Педикюр','Хочу совет мастера'].map(s=>'<option>'+s+'</option>').join('')+'</select></label>'+field('Как связаться?','contact','Через бота')+'<label>Пожелания<input name=note maxlength=260 placeholder="Снятие, длина, дизайн"></label><label><input required type=checkbox> Согласна передать данные Миле и администратору для записи. Дождусь подтверждения в чате.</label>','Отправить заявку')+'</section>'
+ }
+ root.innerHTML=h;if(a&&!moving&&!choice&&mode==='cal')root.append(document.querySelector('#entry'));document.querySelectorAll('.top button,.month button:not(.today)').forEach((el,i)=>el.setAttribute('aria-label',['Обновить','Предыдущий месяц','Следующий месяц'][i]))
+}
+load()
+</script>
