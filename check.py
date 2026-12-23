@@ -93,3 +93,41 @@ assert r['status']=='Ждём ответа'
 call(12,'accept',id=r['id'],rev=r['rev'])
 assert call(12,'get')['mine'][0]['status']=='Подтверждена'
 print('Telegram menu only, chat text ignored; Mini App accepts proposed time.')
+
+# Partial and adjacent openings remain available without altering legacy rows.
+d=str(b.today()+b.timedelta(days=24))
+call(2,'add',times='10:00/180 14:00/60 15:00/90 17:00/45')
+multi='Гигиенический маникюр + Гигиенический педикюр + Снятие'
+shared=dict(ok=True,contact='Через Telegram',note='Тест')
+assert (b.price(multi),b.length(multi))==(60,125)
+assert any(z['tm']==840 and z['dur']==150 for z in call(30,'get')['range'][d])
+for bad in ['Маникюр с покрытием + Гигиенический маникюр','Гигиенический педикюр + Педикюр с покрытием','Снятие','Гигиенический маникюр + Гигиенический маникюр']:
+ try:call(30,'request',tm=600,dur=999,service=bad,**shared)
+ except ValueError:pass
+ else:raise AssertionError(bad)
+try:call(30,'request',tm=1020,dur=999,service=multi,**shared)
+except ValueError:pass
+else:raise AssertionError('Should reject a too-short window even with a fake duration')
+call(30,'request',tm=600,dur=999,service=multi,**shared)
+r=call(30,'get')['mine'][0]
+assert (r['price'],r['tm'],r['dur'],r['slot'][-5:])==(60,600,125,'12:05')
+assert {'tm':725,'dur':55} in call(31,'get')['range'][d]
+call(31,'request',tm=725,dur=55,service='Гигиенический маникюр',**shared)
+r2=call(31,'get')['mine'][0]
+assert r2['dur']==45 and {'tm':770,'dur':10} in call(32,'get')['range'][d]
+assert not [x for x in call(32,'get')['range'][d] if x['tm']==600]
+call(30,'reschedule',id=r['id'],rev=r['rev'],tm=840,dur=150)
+r=call(30,'get')['mine'][0]
+assert r['tm']==840 and r['dur']==125 and r['slot'][-5:]=='16:05'
+assert {'tm':965,'dur':25} in call(32,'get')['range'][d]
+assert not [x for x in call(32,'get')['range'][d] if x['tm']==900]
+call(31,'drop',id=r2['id'],rev=r2['rev'])
+assert {'tm':600,'dur':180} in call(32,'get')['range'][d]
+call(30,'drop',id=r['id'],rev=r['rev'])
+assert {'tm':840,'dur':150} in call(32,'get')['range'][d]
+call(2,'manual',time='10:30',dur=105,name='Тест',service='Гигиенический маникюр + Гигиенический педикюр',contact='—')
+assert {'tm':600,'dur':30} in call(32,'get')['range'][d]
+assert {'tm':735,'dur':45} in call(32,'get')['range'][d]
+call(2,'close',tm=735)
+assert {'tm':735,'dur':45} not in call(32,'get')['range'][d]
+print('Multi-service validation, exact duration, remainder reuse, adjacent intervals, move, release and manual booking OK.')

@@ -7,8 +7,24 @@ APP_URL=''
 def app_only():return os.environ.get('MILAYA_CLOUD')=='1'
 catalogue=json.loads(Path(__file__).with_name('catalogue.json').read_text())
 services=[v[0] for v in catalogue[:5]]+['Хочу совет мастера']
+def service_rows(s):
+ parts=set(s.split(' + '))
+ return [r for r in catalogue if r[0] in parts]
 def price(s):
- return next((r[2] for r in catalogue if r[0]==s.split(' + ')[0]),None)
+ prices=[r[2] for r in service_rows(s) if r[2] is not None]
+ return sum(prices) if prices else None
+def length(s):return sum(r[1] for r in service_rows(s))
+def valid_selection(s):
+ parts=s.split(' + ')
+ if len(set(parts))!=len(parts):return False
+ if parts==['Хочу совет мастера']:return True
+ indices={r[0]:i for i,r in enumerate(catalogue)}
+ if not all(name in indices for name in parts):return False
+ chosen={indices[name] for name in parts}
+ return bool(chosen.intersection(range(5))) and len(chosen.intersection({0,1,2}))<=1 and len(chosen.intersection({3,4}))<=1
+def has_unpriced(s):
+ prices={r[0]:r[2] for r in catalogue}
+ return any(prices.get(part) is None for part in s.split(' + '))
 addr='Молодечно, ул. Будавников, 15А, 1 этаж'
 phone='+375 25 976 15 86'
 def now():return int(time.time())
@@ -25,6 +41,11 @@ def dbopen(path):
  CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY,uid INTEGER,body TEXT,tries INTEGER DEFAULT 0,due INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS slots(day TEXT,tm INTEGER,dur INTEGER,oid INTEGER,auto INTEGER, PRIMARY KEY(day,tm));
  CREATE TABLE IF NOT EXISTS sync(oid INTEGER PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS reservations(oid INTEGER PRIMARY KEY,day TEXT NOT NULL,tm INTEGER NOT NULL,dur INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS reservations_by_day ON reservations(day,tm);
+ CREATE VIEW IF NOT EXISTS booked_slots AS
+  SELECT day,tm,dur,oid FROM slots WHERE oid>0
+  UNION ALL SELECT day,tm,dur,oid FROM reservations;
  """)
 def one(sql,*args):return db.execute(sql,args).fetchone()
 def setv(k,v):db.execute('INSERT OR REPLACE INTO kv VALUES(?,?)',(str(k),dump(v)))
@@ -58,7 +79,7 @@ def card(u,r):
  i=str(r['id']);staff=u in team();w=r['worker']
  if not staff and r['uid']!=u:return
  s='💌 Заявка №'+i+'  ·  '+r['status']+'\n'+r['svc']+'\nКогда удобно: '+r['wish']+'\nПожелания: '+r['note']
- if price(r['svc']):s+='\nБазовая стоимость: '+str(price(r['svc']))+' р.'+(' Дополнения согласуем отдельно.' if ' + ' in r['svc'] else '')
+ if price(r['svc']):s+='\nБазовая стоимость: '+str(price(r['svc']))+' р.'+(' Дополнения согласуем отдельно.' if has_unpriced(r['svc']) else '')
  if staff:s+='\nКонтакт: '+r['contact']+'\n'+r['created']+' · '+r['src']
  if w:s+='\nВедёт: '+name(w)
  if r['uid']==0:s=s.replace('Пожелания:','Клиентка:')
@@ -200,7 +221,42 @@ def minutes(s):
  if not re.fullmatch(r'([01]?\d|2[0-3]):[0-5]\d',s):raise ValueError()
  h,m=map(int,s.split(':'));return h*60+m
 def daylabel(day):return date.fromisoformat(day).strftime('%d.%m.%Y')
-def busy(day):return list(db.execute('SELECT * FROM slots WHERE day=? AND oid>0 ORDER BY tm',(day,)))
+def busy(day):return list(db.execute('SELECT * FROM booked_slots WHERE day=? ORDER BY tm',(day,)))
+def booking_slot(i):return one('SELECT * FROM booked_slots WHERE oid=?',i)
+def reserve(day,tm,dur,oid):
+ if not fits(day,tm,dur):raise ValueError('Окошко уже занято.')
+ db.execute('INSERT INTO reservations VALUES(?,?,?,?)',(oid,day,tm,dur))
+def open_parts(day,join=False):
+ # Keep the original openings untouched. Each booking occupies only its own interval.
+ populate(day)
+ occupied=[(r['tm'],r['tm']+r['dur']) for r in busy(day)]
+ parts=[]
+ for w in db.execute('SELECT tm,dur FROM slots WHERE day=? AND oid=0 ORDER BY tm',(day,)):
+  left=w['tm'];right=left+w['dur']
+  for a,z in occupied:
+   if z<=left:continue
+   if a>=right:break
+   if a>left and future(day,left):parts.append((left,a))
+   left=max(left,z)
+   if left>=right:break
+  if left<right and future(day,left):parts.append((left,right))
+ if join:
+  end=-1
+  for i in range(len(parts)-1,-1,-1):
+   a,z=parts[i]
+   if i==len(parts)-1 or z!=parts[i+1][0]:end=z
+   parts[i]=(a,end)
+ return [dict(tm=a,dur=z-a) for a,z in parts]
+def close_part(day,tm):
+ part=next((x for x in open_parts(day) if x['tm']==tm),None)
+ if not part:raise ValueError('Свободное окошко уже изменилось.')
+ end=tm+part['dur']
+ w=one('SELECT * FROM slots WHERE day=? AND oid=0 AND tm<=? AND tm+dur>=?',day,tm,end)
+ if not w:raise ValueError('Обновите календарь.')
+ db.execute('DELETE FROM slots WHERE day=? AND tm=? AND oid=0',(day,w['tm']))
+ for a,z in [(w['tm'],tm),(end,w['tm']+w['dur'])]:
+  if z>a:db.execute('INSERT INTO slots VALUES(?,?,?,0,?)',(day,a,z-a,w['auto']))
+ setv('special'+day,True)
 def future(day,t):
  return day>today().isoformat() or (day==today().isoformat() and t>int(stamp()[-5:-3])*60+int(stamp()[-2:]))
 def fits(day,t,dur,skip=-1):
@@ -298,6 +354,7 @@ def manualform(u,day,t,dur):
  setv(u,dict(step='manualdata',day=day,tm=t,dur=dur))
  send(u,daylabel(day)+' '+clock(t)+' · '+str(dur)+' мин.\nПришли одним сообщением три строки. Например:\nАня\nМаникюр\n@username\n\nВместо @ можно телефон или прочерк. Запись сразу попадёт в календарь.',key('Отмена','day:'+day+':'))
 def release(i):
+ db.execute('DELETE FROM reservations WHERE oid=?',(i,))
  for b in list(db.execute('SELECT * FROM slots WHERE oid=?',(i,))):
   if not b['auto']:db.execute('DELETE FROM slots WHERE oid=?',(i,))
   else:db.execute('UPDATE slots SET oid=0,dur=? WHERE oid=?',(b['dur'] if b['auto']==1 else b['auto'],i))
@@ -376,7 +433,7 @@ def sync():
   db.execute('DELETE FROM sync WHERE oid=?',(q[0],));db.commit()
 def alerts():
  current=datetime.now(timezone(timedelta(hours=3)))
- for r in db.execute("SELECT orders.*,slots.day,slots.tm FROM orders JOIN slots ON orders.id=slots.oid WHERE uid>0 AND status='Подтверждена' AND slots.day>=?",(str(today()),)):
+ for r in db.execute("SELECT orders.*,booked_slots.day,booked_slots.tm FROM orders JOIN booked_slots ON orders.id=booked_slots.oid WHERE uid>0 AND status='Подтверждена' AND booked_slots.day>=?",(str(today()),)):
   delta=(datetime.fromisoformat(r['day']).replace(tzinfo=current.tzinfo)+timedelta(minutes=r['tm'])-current).total_seconds()
   for hours in (24,2):
    k='rem:'+str(r['id'])+':'+r['slot']+':'+str(hours)
@@ -386,7 +443,7 @@ def alerts():
   w=json.loads(row[1]);u=int(row[0][6:])
   if w['until']<now():setv(row[0],None);continue
   for day,t in w['look']:
-   if any(x['tm']==t and x['dur']>=w['need'] for x in free(day)):
+   if any(x['tm']==t and x['dur']>=w['need'] for x in open_parts(day,join=True)):
     send(u,'Освободилось окошко '+daylabel(day)+' в '+clock(t)+'. Проверь доступность в «Милой».');setv(row[0],None);break
 def main():
  global BOT,TOKEN,HOME,APP_URL

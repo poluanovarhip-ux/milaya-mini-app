@@ -9,7 +9,7 @@ def auth(raw):
  if not hmac.compare_digest(actual,hmac.new(secret,msg,hashlib.sha256).hexdigest()) or not -30<=time.time()-int(p['auth_date'])<=3600:raise PermissionError
  return json.loads(p['user'])
 def summary(r):
- slot=b.one('SELECT * FROM slots WHERE oid=?',r['id'])
+ slot=b.booking_slot(r['id'])
  return dict(day=slot['day'] if slot else '',tm=slot['tm'] if slot else None,dur=slot['dur'] if slot else None,price=b.price(r['svc']),id=r['id'],name=b.get('nm'+str(r['uid']),'Клиентка') if r['uid'] else r['note'],contact=r['contact'],service=r['svc'],status=r['status'],worker=b.name(r['worker']) if r['worker'] else '',slot=r['slot'],wish=r['wish'],note=r['note'] if r['uid'] else '',username=b.get('user'+str(r['uid']),'') if r['uid'] else (r['contact'][1:] if r['contact'].startswith('@') else ''),rev=r['rev'],client=r['uid'])
 def require(ok,msg='Данные изменились. Обнови календарь.'):
  if not ok:raise ValueError(msg)
@@ -18,7 +18,7 @@ def getrow(p):
 def clean(p,k,n):
  v=p[k].strip();require(0<len(v)<=n and '\n' not in v,'Проверь поля формы.');return v
 def length(s):
- return sum(row[1] for row in b.catalogue if row[0] in s.split(' + '))
+ return b.length(s)
 def call(user,p):
  u=user['id'];admin=u in b.team();a=p['op'];day=p.get('day') or str(b.today());date=dt.date.fromisoformat(day)
  require(abs((date-b.today()).days)<730)
@@ -26,15 +26,15 @@ def call(user,p):
   if not admin and len(b.team())!=2:return {'closed':True}
   result={'admin':admin,'day':day,'today':str(b.today()),'days':{},'slots':[],'orders':[]}
   for n in range(1,calendar.monthrange(date.year,date.month)[1]+1):
-   d=str(date.replace(day=n));f=b.free(d)
+   d=str(date.replace(day=n));f=b.open_parts(d)
    result['days'][n]=[len(f),len(b.busy(d)) if admin else 0]
-  result['slots']=[{'tm':i['tm'],'dur':i['dur']} for i in b.free(day)]
+  result['slots']=[{'tm':i['tm'],'dur':i['dur']} for i in b.open_parts(day)]
   if admin:
    start = date-dt.timedelta(days=date.weekday())
    result['week']={}
    for j in range(7):
     key=str(start+dt.timedelta(days=j))
-    result['week'][key]=[len(b.free(key)),sum(b.order(x['oid'])['svc']!='Перерыв' for x in b.busy(key))]
+    result['week'][key]=[len(b.open_parts(key)),sum(b.order(x['oid'])['svc']!='Перерыв' for x in b.busy(key))]
    result['schedule']=[' '.join(b.clock(t)+'/'+str(k) for t,k in b.get('wk'+str(i),[])) for i in range(7)]
    result['busy']=[summary(b.order(s['oid'])) for s in b.busy(day)]
    result['orders']=[summary(r) for r in b.db.execute("SELECT * FROM orders WHERE status NOT IN ('Визит состоялся','Отмена') ORDER BY id DESC")]
@@ -47,7 +47,7 @@ def call(user,p):
    start=max(date,b.today())
    for j in range(35):
     key=str(start+dt.timedelta(days=j))
-    result['range'][key]=[dict(tm=x['tm'],dur=x['dur']) for x in b.free(key)]
+    result['range'][key]=[dict(tm=x['tm'],dur=x['dur']) for x in b.open_parts(key,join=True)]
   return result
  if not admin:
   if a=='early':
@@ -65,29 +65,32 @@ def call(user,p):
     b.release(i);b.db.execute("UPDATE orders SET status='Отмена',rev=rev+1 WHERE id=?",(i,));b.setv('early:'+str(u),None)
    elif a=='accept':
     require(r['status']=='Ждём ответа' and r['slot'],'Нет предложенного времени для подтверждения.')
-    slot=b.one('SELECT * FROM slots WHERE oid=?',i)
+    slot=b.booking_slot(i)
     require(slot and b.future(slot['day'],slot['tm']),'Это время уже прошло. Выберите новое.')
     b.db.execute("UPDATE orders SET status='Подтверждена',rev=rev+1 WHERE id=?",(i,))
    else:
-    t=int(p['tm']);slot=next((x for x in b.free(day) if x['tm']==t and x['dur']==p['dur']),None)
-    require(slot and slot['dur']>=length(r['svc']))
-    b.release(i);b.db.execute('UPDATE slots SET oid=? WHERE day=? AND tm=?',(i,day,t))
-    b.db.execute("UPDATE orders SET status='Новая',worker=0,slot=?,rev=rev+1 WHERE id=?",(b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+slot['dur']),i))
+    t=int(p['tm']);slot=next((x for x in b.open_parts(day,join=True) if x['tm']==t),None)
+    old=b.booking_slot(i)
+    dur=length(r['svc']) or (old['dur'] if old else 90)
+    require(slot and slot['dur']>=dur,'Нужно более длинное окно.')
+    b.release(i);b.reserve(day,t,dur,i)
+    b.db.execute("UPDATE orders SET status='Новая',worker=0,slot=?,rev=rev+1 WHERE id=?",(b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+dur),i))
    b.announce(i);return {'message':'Готово'}
   if a!='request' or len(b.team())!=2:raise PermissionError
   require(not b.one("SELECT 1 FROM orders WHERE uid=? AND status NOT IN ('Отмена','Визит состоялся')",u),'Ты уже отправила заявку. Загляни в чат с ботом.')
-  t=int(p['tm']);slot=next((x for x in b.free(day) if x['tm']==t and x['dur']==p['dur']),None);require(slot,'Время уже занято. Выбери другое.')
-  contact=clean(p,'contact',75);svc=clean(p,'service',110);note=clean(p,'note',260);parts=svc.split(' + ')
-  require(parts[0] in b.services and len(set(parts))==len(parts) and all(v in [r[0] for r in b.catalogue[5:]] for v in parts[1:]) and p['ok'] is True)
-  require(length(svc)<=slot['dur'],'Для этой услуги нужно больше времени.')
+  t=int(p['tm']);slot=next((x for x in b.open_parts(day,join=True) if x['tm']==t),None);require(slot,'Время уже занято. Выбери другое.')
+  contact=clean(p,'contact',75);svc=clean(p,'service',180);note=clean(p,'note',260)
+  require(b.valid_selection(svc) and p['ok'] is True,'Проверь выбранные услуги.')
+  dur=length(svc) or 90
+  require(dur<=slot['dur'],'Для выбранных услуг нужно больше времени.')
   b.setv('user'+str(u),user.get('username',''));b.setv('nm'+str(u),user.get('first_name','Клиентка')[:60]);b.setv(u,{})
-  wish=b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+slot['dur'])
+  wish=b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+dur)
   i=b.db.execute("INSERT INTO orders(uid,created,src,svc,wish,contact,note,status,worker,slot,rev) VALUES(?,?,?,?,?,?,?,'Новая',0,?,1)",(u,b.stamp(),b.get('src'+str(u),'Mini App'),svc,wish,contact,note,wish)).lastrowid
-  b.db.execute('UPDATE slots SET oid=? WHERE day=? AND tm=?',(i,day,t));b.announce(i)
+  b.reserve(day,t,dur,i);b.announce(i)
   return {'message':'Заявка №'+str(i)+' отправлена. Дождись подтверждения в чате. Проверить статус можно через «Мои заявки».'}
  if a in ['off','reset']:b.schedule(u,a+':'+day,'',{})
  elif a=='close':
-  t=int(p['tm']);require(any(t==s['tm'] for s in b.free(day)));b.setv('special'+day,True);b.db.execute('DELETE FROM slots WHERE day=? AND tm=? AND oid=0',(day,t))
+  b.close_part(day,int(p['tm']))
  elif a in ['week','add']:
   items=[]
   for x in p['times'].split():
@@ -104,8 +107,12 @@ def call(user,p):
    b.setv('special'+day,True)
  elif a=='manual':
   t=b.minutes(p['time']);dur=int(p['dur']);require(b.fits(day,t,dur),'Время уже занято или прошло.')
-  data='\n'.join(clean(p,k,90) for k in ['name','service','contact'])
-  b.agenda(u,'',data,dict(day=day,step='manualdata',tm=t,dur=dur))
+  who=clean(p,'name',80);svc=clean(p,'service',180);contact=clean(p,'contact',80)
+  if b.service_rows(svc):
+   require(b.valid_selection(svc) and dur>=length(svc),'Увеличь длительность или проверь услуги.')
+  wish=b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+dur)
+  i=b.db.execute("INSERT INTO orders(uid,created,src,svc,wish,contact,note,status,worker,slot,rev) VALUES(0,?,'Вручную',?,?,?,?,'Подтверждена',?,?,1)",(b.stamp(),svc,wish,contact,who,u,wish)).lastrowid
+  b.reserve(day,t,dur,i);b.announce(i)
  elif a in ['take','confirm','cancel','done','message','move']:
   r=getrow(p);i=r['id'];w=r['worker']
   if a=='message':
@@ -114,9 +121,12 @@ def call(user,p):
    b.send(r['uid'],'💬 '+b.name(u)+' · №'+str(i)+'\n'+clean(p,'message',650),b.key('Ответить','msg:'+str(i)+':'+str(r['rev'])))
    return {'message':'Сообщение поставлено в очередь.'}
   if a=='move':
-   t=int(p['tm']);s=next((x for x in b.free(day) if x['tm']==t and x['dur']==p['dur']),None);require(s and s['dur']>=length(r['svc']),'Нужно более длинное окно.')
-   b.release(i);b.db.execute('UPDATE slots SET oid=? WHERE day=? AND tm=?',(i,day,t))
-   b.db.execute('UPDATE orders SET status=?,slot=?,worker=?,rev=rev+1 WHERE id=?',('Ждём ответа' if r['uid'] else 'Подтверждена',b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+s['dur']),u,i))
+   t=int(p['tm']);s=next((x for x in b.open_parts(day,join=True) if x['tm']==t),None)
+   old=b.booking_slot(i);dur=(old['dur'] if old else 0) if not r['uid'] else length(r['svc'])
+   dur=dur or (old['dur'] if old else 90)
+   require(s and s['dur']>=dur,'Нужно более длинное окно.')
+   b.release(i);b.reserve(day,t,dur,i)
+   b.db.execute('UPDATE orders SET status=?,slot=?,worker=?,rev=rev+1 WHERE id=?',('Ждём ответа' if r['uid'] else 'Подтверждена',b.daylabel(day)+' '+b.clock(t)+'–'+b.clock(t+dur),u,i))
   else:
    if a=='take':require(not w);status='В работе'
    if a=='confirm':require(r['slot'] and r['status'] in ['Новая','В работе']);status='Подтверждена'
