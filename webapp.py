@@ -125,6 +125,7 @@ class Handler(BaseHTTPRequestHandler):
  def reply(self,n,s,typ='application/json'):
   raw=s.encode();self.send_response(n);self.send_header('Content-Type',typ+'; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
  def do_GET(self):
+  if self.path.split('?')[0]=='/healthz':return self.reply(200,'{"ok":true}')
   if self.path.split('?')[0]!='/':return self.reply(404,'{}')
   self.reply(200,Path(__file__).with_name('index.html').read_text(),'text/html')
  def do_POST(self):
@@ -137,9 +138,9 @@ class Handler(BaseHTTPRequestHandler):
    return self.reply(200,b.dump(v))
   except PermissionError:return self.reply(403,b.dump({'error':'Открой приложение заново через бота.'}))
   except Exception as e:return self.reply(400,b.dump({'error':str(e) if isinstance(e,ValueError) and str(e)[:1].isupper() else 'Проверь данные и обнови календарь.'}))
-def start(token,path,botname):
+def start(token,path,botname,*,host='127.0.0.1',port=8765):
  ready=threading.Event()
  def run():
   b.TOKEN=token;b.BOT=botname;b.dbopen(path)
-  server=HTTPServer(('127.0.0.1',8765),Handler);ready.set();server.serve_forever()
+  server=HTTPServer((host,port),Handler);ready.set();server.serve_forever()
  threading.Thread(target=run,daemon=True).start();return ready

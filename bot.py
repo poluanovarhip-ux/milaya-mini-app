@@ -93,6 +93,10 @@ def handle(u,text='',a='',username=''):
  if staff and (a in ('cal','noop') or a.startswith(('month:','day:','open:','manual:','pick:','close:','book:')) or (not a and step in ('opening','manualtime','manualdata') and text and not text.startswith('/'))):return agenda(u,a,text,d)
  if text.startswith('/start'):
   param=text.partition(' ')[2]
+  if os.environ.get('MILAYA_CLOUD')=='1' and not get('owner') and not staff:
+   setup=os.environ.get('MILAYA_SETUP_KEY','')
+   if re.fullmatch(r'[A-Za-z0-9_-]{24,48}',setup) and secrets.compare_digest(param.encode(),('o_'+setup).encode()):
+    setv('owner',u);return home(u)
   for role in ['owner','mila']:
    tok=get('invite'+role)
    if tok and tok[0]==param and tok[1]>now() and not get(role) and not staff:
@@ -374,17 +378,27 @@ def alerts():
    if any(x['tm']==t and x['dur']>=w['need'] for x in free(day)):
     send(u,'Освободилось окошко '+daylabel(day)+' в '+clock(t)+'. Проверь доступность в «Милой».');setv(row[0],None);break
 def main():
- global BOT,TOKEN
+ global BOT,TOKEN,HOME
+ cloud=os.environ.get('MILAYA_CLOUD')=='1'
+ if cloud:
+  mount=os.environ.get('RAILWAY_VOLUME_MOUNT_PATH','')
+  if not mount or not Path(mount).is_absolute() or not Path(mount).is_dir():
+   print('Нужен подключённый постоянный диск Railway.');return 2
+  HOME=Path(mount)
  os.umask(0o077);HOME.mkdir(parents=True,exist_ok=True)
  lock=open(HOME/'running','w')
  try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
- except BlockingIOError:return print('Бот уже работает. Закрой предыдущее окно.')
+ except BlockingIOError:
+  print('Бот уже работает. Не запускайте второй экземпляр.');return 2 if cloud else None
  path=HOME/'token'
- TOKEN=path.read_text().strip() if path.exists() and '--token' not in sys.argv else getpass.getpass('Вставь токен BotFather и нажми Enter (ввод скрыт): ').strip()
- if not re.fullmatch(r'\d+:[\w-]{25,}',TOKEN):return print('Проверь формат токена.')
+ TOKEN=os.environ.get('TELEGRAM_BOT_TOKEN','').strip() if cloud else (path.read_text().strip() if path.exists() and '--token' not in sys.argv else getpass.getpass('Вставь токен BotFather и нажми Enter (ввод скрыт): ').strip())
+ if not re.fullmatch(r'\d+:[\w-]{25,}',TOKEN):
+  print('Проверь формат токена. В Railway нужен секрет TELEGRAM_BOT_TOKEN.');return 2 if cloud else None
  try:me=api('getMe')
- except Exception:return print('Не удалось проверить токен. Проверь сеть и запусти «Сменить токен».')
- path.write_text(TOKEN);BOT=me['username'];dbopen(HOME/(str(me['id'])+'.sqlite'))
+ except Exception:
+  print('Не удалось проверить токен Telegram или подключиться к API.');return 2 if cloud else None
+ if not cloud:path.write_text(TOKEN)
+ BOT=me['username'];dbopen(HOME/(str(me['id'])+'.sqlite'))
  print('@'+BOT+' · база в '+str(HOME))
  if '--sheet' in sys.argv:
   url=input('Адрес Apps Script /exec или 0 для отключения: ').strip()
@@ -395,14 +409,31 @@ def main():
    setv('sheet',[url,secret]);db.execute('INSERT OR IGNORE INTO sync SELECT id FROM orders')
   else:return print('Неверная ссылка.')
   db.commit()
- if api('getWebhookInfo')['url']:return print('Этот бот уже подключён к другому сервису. Используй отдельного бота.')
+ if api('getWebhookInfo')['url']:
+  print('Для этого бота уже настроен webhook. Нужен отдельный бот или согласованный перенос.');return 2 if cloud else None
  if not get('owner'):
-  token='o_'+secrets.token_urlsafe(24);setv('inviteowner',[token,now()+900]);db.commit()
-  print('Открой эту личную ссылку в своём Telegram и нажми START. Не пересылай её! Срок 15 минут.\n'+link(token))
- import webapp,connect
- ready=webapp.start(TOKEN,HOME/(str(me['id'])+'.sqlite'),BOT)
- if not ready.wait(5):return print('Порт 8765 занят. Закрой предыдущий экземпляр.')
- public=connect.address(HOME)
+  if cloud:
+   if not re.fullmatch(r'[A-Za-z0-9_-]{24,48}',os.environ.get('MILAYA_SETUP_KEY','')):
+    print('Для первого подключения владельца нужен секрет MILAYA_SETUP_KEY.');return 2
+   print('Готов к первому подключению владельца. Секрет настройки не выводится.')
+  else:
+   token='o_'+secrets.token_urlsafe(24);setv('inviteowner',[token,now()+900]);db.commit()
+   print('Открой эту личную ссылку в своём Telegram и нажми START. Не пересылай её! Срок 15 минут.\n'+link(token))
+ import webapp
+ if cloud:
+  domain=os.environ.get('RAILWAY_PUBLIC_DOMAIN','').strip()
+  public=os.environ.get('MILAYA_PUBLIC_URL','').strip() or ('https://'+domain if domain else '')
+  if public and not re.fullmatch(r'https://[A-Za-z0-9.-]+/?',public):
+   print('Публичный адрес должен начинаться с https:// и не иметь пути.');return 2
+  public=public.rstrip('/')
+  port=int(os.environ.get('PORT','8080'))
+  ready=webapp.start(TOKEN,HOME/(str(me['id'])+'.sqlite'),BOT,host='0.0.0.0',port=port)
+ else:
+  import connect
+  ready=webapp.start(TOKEN,HOME/(str(me['id'])+'.sqlite'),BOT)
+ if not ready.wait(5):
+  print('Сервер Mini App не запустился.');return 2 if cloud else None
+ if not cloud:public=connect.address(HOME)
  if public:
   api('setChatMenuButton',menu_button={'type':'web_app','text':'Милая','web_app':{'url':public+'/'}})
   import atexit
@@ -411,8 +442,9 @@ def main():
    except Exception:pass
   if public.endswith('.trycloudflare.com'):atexit.register(clear_menu)
   print('Mini App готово. Нажми «Милая» слева от поля сообщения в Telegram.')
- else:api('setChatMenuButton',menu_button={'type':'default'})
- print('Бот запущен. Для остановки нажми Ctrl+C. Не закрывай окно.')
+ elif not cloud:api('setChatMenuButton',menu_button={'type':'default'})
+ else:print('Домен Railway ещё не настроен. Меню Telegram оставлено без изменений.')
+ print('Бот запущен.')
  last=0
  while True:
   try:
@@ -439,5 +471,8 @@ def main():
   except Exception as e:
    print('Ошибка связи',getattr(e,'code',type(e).__name__),'. Повтор через 6 секунд.');time.sleep(6)
 if __name__=='__main__':
- try:main()
+ try:sys.exit(main())
  except KeyboardInterrupt:print('Бот остановлен.')
+ except Exception as e:
+  if os.environ.get('MILAYA_CLOUD')!='1':raise
+  print('Ошибка запуска:',type(e).__name__);sys.exit(2)
