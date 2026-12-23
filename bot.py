@@ -35,11 +35,14 @@ def dbopen(path):
  global db
  db=sqlite3.connect(path)
  db.row_factory=sqlite3.Row
+ db.create_function('casefold',1,lambda value:str(value or '').casefold())
  db.executescript("""
  CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);
  CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,created TEXT,src TEXT,svc TEXT,wish TEXT,contact TEXT,note TEXT,status TEXT,worker INTEGER,slot TEXT,rev INTEGER);
  CREATE TABLE IF NOT EXISTS loyalty_rewards(oid INTEGER PRIMARY KEY,pct INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS orders_by_client ON orders(uid,id);
+ CREATE TABLE IF NOT EXISTS client_blocks(uid INTEGER PRIMARY KEY, actor INTEGER NOT NULL, created TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS reviews(oid INTEGER PRIMARY KEY, rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), body TEXT NOT NULL, updated TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY,uid INTEGER,body TEXT,tries INTEGER DEFAULT 0,due INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS slots(day TEXT,tm INTEGER,dur INTEGER,oid INTEGER,auto INTEGER, PRIMARY KEY(day,tm));
  CREATE TABLE IF NOT EXISTS sync(oid INTEGER PRIMARY KEY);
@@ -80,6 +83,9 @@ def reward_total(base,pct):
  if base is None or not pct:return base
  return round(base*(100-pct)/100,2)
 def rubles(value):return ('%g'%value).replace('.',',')
+BLOCKED_MESSAGE='Онлайн-запись недоступна для твоего аккаунта.'
+def client_blocked(uid):
+ return bool(one('SELECT 1 FROM client_blocks WHERE uid=?',uid))
 def home(u):
  setv(u,{})
  if u in team():
@@ -188,6 +194,7 @@ def handle(u,text='',a='',username=''):
   for r in rr[:5]:card(u,r)
   return send(u,'Ещё заявки' if len(rr)>5 else ('Все открытые заявки выше.' if rr else 'Открытых заявок нет.'),key('Дальше','list:'+str(offset+5)) if len(rr)>5 else key('Меню','home'))
  if not staff:
+  if (a=='new' or a.startswith('send:')) and client_blocked(u):return send(u,BLOCKED_MESSAGE)
   if a=='new':
    if len(team())!=2:return send(u,'Онлайн-запись пока закрыта. Позвони нам 🤍 '+phone)
    if one("SELECT 1 FROM orders WHERE uid=? AND status NOT IN ('Визит состоялся','Отмена')",u):return send(u,'У тебя уже есть заявка.',key('Посмотреть','list'))
@@ -469,7 +476,7 @@ def alerts():
     send(r['uid'],'Милая, напоминаем о записи 🤍 '+r['slot']+' · '+addr);setv(k,True)
  for row in list(db.execute("SELECT k,v FROM kv WHERE k LIKE 'early:%' AND v!='null'")):
   w=json.loads(row[1]);u=int(row[0][6:])
-  if w['until']<now():setv(row[0],None);continue
+  if w['until']<now() or client_blocked(u):setv(row[0],None);continue
   for day,t in w['look']:
    if any(x['tm']==t and x['dur']>=w['need'] for x in open_parts(day,join=True)):
     send(u,'Освободилось окошко '+daylabel(day)+' в '+clock(t)+'. Проверь доступность в «Милой».');setv(row[0],None);break

@@ -82,6 +82,15 @@ body[data-role=m] header:not(:has(.demo))+div+main{padding-top:22px}.home .block
 
 .multi-services h3{margin:5px 0 0}.multi-services .svc{min-height:56px}.multi-services .svc[aria-pressed=true]{border-color:#dc6c9e}.multi-services button[disabled]{opacity:.53}
 .manual-choices{border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px;margin:6px 0 13px}.manual-choices label{display:flex;align-items:center;gap:8px;padding:6px 0}.manual-choices input{flex:none}.manual-total{color:var(--accent)}
+nav.admin-nav{padding-inline:8px}nav.admin-nav button{min-width:0;font-size:11px}
+.archive-search form{margin:0}.archive-search .row{align-items:center}.archive-search input{min-width:0;margin:0;flex:1}.archive-search button{flex:none}
+.archive-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px;margin:9px 0;padding:12px 14px;text-align:left;border-radius:16px}
+.archive-row small,.archive-profile small,.archive-visit small{display:block}.archive-badge{color:#892551;background:#fce3ee;padding:5px 8px;border-radius:10px;font-size:11px;flex:none}
+.archive-profile,.archive-visit{display:grid;gap:6px}.archive-visit{margin:8px 0}.archive-block{justify-self:start;margin-top:8px;border:1px solid var(--pink);padding:8px 12px}.archive-pages{padding:10px 0}
+.history .history-visit{display:grid}.review-stars{color:#a32e63;letter-spacing:2px}.review-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
+.archive-review{margin-top:5px;padding-top:8px;border-top:1px solid var(--line)}.visit-review summary{cursor:pointer;color:var(--accent);font-weight:bold}.visit-review form{margin-top:12px}
+.visit-review fieldset{border:0;padding:0;margin:0 0 10px}.star-picker{display:flex;gap:5px;margin:5px 0}.star-picker label{position:relative;display:grid;place-items:center;min-width:36px;width:44px;height:44px;margin:0;border:1px solid var(--line);border-radius:11px;color:#77646e;background:#fff9fc;font-size:24px;cursor:pointer}
+.star-picker label.filled{background:#fce3ee;color:#9e295f}.star-picker label:focus-within{outline:2px solid var(--accent)}.star-picker input{position:absolute;opacity:0;width:100%;height:100%;margin:0;inset:0;cursor:pointer}.visit-review textarea{box-sizing:border-box;width:100%;display:block;padding:9px;margin:5px 0;font:inherit;border:1px solid var(--line);border-radius:9px;resize:vertical}.visit-review button{display:block;margin-top:10px}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <header><div class="brand"><img alt="Милая" src="data:image/jpeg;base64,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mO8sNPXHNVlr6Oqt9bNQ11PLTVMDyySKRpDmHuIPJfQVaBta2YWfXdEZcMorxE3EFY1vMfgyD4zfnHTqCFMUWX1Zpy76Wvc1ovVIaepj4jq2RvRzTyLeHMeRwQQMQgIiICIiAiIgIiICIiAiLcdk+hK/XepG0MO9DQw4fW1IHCNncPyjjAHt5AoO/ZHs6uWvbxuM36a1QOHuurxwaPwG97iOnIDiegNwtN2S2aes1PaLRStpqSBuGMbzJ6knqT1Kabsls09Zqe0WilbTUkDcMY3mT1JPUnqVk0BERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERBqG07Qtp11YTQ1zRFVRAupKtrcuhd9bTwy3r4EAinOsdN3bSl9ms94p+xqIuLXDiyRnR7T1afm5EAggX1WobT9CWrXVhdQ1rRFVxAuo6po9aF+PnacDI6juIBAUhRZLUlluOnb3U2e605gq6Z+65vQjoQeoIwQeoWNQEREBERAREQERfpjHyPaxjS5ziGta0ZJPIAAIMro/Ttz1VqCmslph7Sondxcfgxs6vcejQP3DiQFdTZ9pO2aM01BZra3Ib608xGHTSEcXH5MAdAAOi1nYRoBmitLtmrIm+/Ve0SVTusQ5tiB7m9e8554CkhAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERBGu3PZvDrex+66COOO+UbSaZ/Ads3mYnH6CeR8yqgVME1LUyU9TE6KaJ5Y9jxgscDggg8jkYwvoSq/elDs9EsJ1vaKf7ZGA25RsHwm8my47xwB8MHoSgrmiIgIiICIiAp09GDZ9743Aazu0GaOkeW0DHDhJKOb8dzeQ/K/oqJtDacq9V6qobFRDD6mQB78ZEbBxc8+AAJ8TgdVeSyWyjs1opbVQRCKlpImxRMHRoGBnx8UHuREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQF1VEMNRTyU88TZIZGlj2OAIc0jBBHcu1EFLttehJdDasfDCx5tNXmWhkPHDc8Yye9pIHlu9/DQ1dza9o+LWmiau1Na0VkY7eieeG7K0HAz0BGWnzz0VJ54pYJ3wTRujljcWvY4YLSDggjoc8MIOtERARFsWzjTcurNaW2xRgiOeUGdzfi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"></div><small>Студия маникюра</small></header><div id="error"></div><main>Загружаем календарь…</main>
@@ -100,7 +109,7 @@ async function load(op='get',p={}){
  }catch(e){err.textContent=e.message; if(!data)root.innerHTML=btn('Повторить','load()')}
  finally{busy=false;document.body.classList.remove('wait')}
 }
-function go(m){scrollTo(0,0);mode=m;moving=null;choice=null;load()}
+function go(m){scrollTo(0,0);mode=m;moving=null;choice=null;if(m==='clients')return openArchive();load()}
 function dateGo(x){day=x;choice=null;load()}
 function month(n){full=true;let [y,m]=day.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1));dateGo(x.toISOString().slice(0,10))}
 
@@ -109,6 +118,7 @@ const paths={
  orders:'M3 5h18v14H3z M3 6l9 7 9-7',
  week:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z',
  prev:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',
+ clients:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2 Z',
  refresh:'M20 11a8 8 0 1 0-2 6 M20 4v7h-7'
 };
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
@@ -137,7 +147,7 @@ function card(r){
  let active=!['Отмена','Визит состоялся'].includes(r.status),b=(label,op)=>btn(label,"action('"+op+"',"+r.id+")")
  let direct=/^[a-zA-Z0-9_]{5,32}$/.test(r.username||"")?'https://t.me/'+r.username:r.client?'tg://user?id='+r.client:''
  let hours=(r.slot||'').match(/(\d\d:\d\d)–(\d\d:\d\d)/)
- return '<section>'+(mode==='cal'&&upcoming()===r.id?'<div class=next>Ближайшая запись</div>':'')+'<div class=appointment>'+(hours?'<div class=hour>'+hours[1]+'<small>'+hours[2]+'</small></div>':'')+'<div class=who><div class=statusline><h3>'+esc(r.name)+'</h3><span class="state '+(r.status==='Подтверждена'?'ok':'')+'">'+esc(r.status)+'</span></div><p>'+esc(r.service)+'</p>'+(r.discount?'<p><b>Бонус −'+r.discount+'% · '+(r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></p>':'')+(mode==='orders'||!hours?'<small>'+esc(r.slot||r.wish)+'</small>':'')+'</div></div>'+(direct?'<a href="'+direct+'">Написать в Telegram ↗</a>':'')+'<details class=details><summary>Детали и действия</summary><p>№'+r.id+' '+esc(r.worker)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.contact)+'</p><div class=row>'+(active?(!r.worker?b('Беру','take'):'')+(r.slot&&['Новая','В работе'].includes(r.status)?b('Подтвердить','confirm'):'')+(false?b('Через бота','message'):'')+btn(r.slot?'Перенести':'Выбрать время','move('+r.id+')')+(r.status==='Подтверждена'?b('Пришла','done'):'')+b('Отменить','cancel'):'')+'</div></details></section>'
+ return '<section>'+(mode==='cal'&&upcoming()===r.id?'<div class=next>Ближайшая запись</div>':'')+'<div class=appointment>'+(hours?'<div class=hour>'+hours[1]+'<small>'+hours[2]+'</small></div>':'')+'<div class=who><div class=statusline><h3>'+esc(r.name)+'</h3><span class="state '+(r.status==='Подтверждена'?'ok':'')+'">'+esc(r.status)+'</span></div><p>'+esc(r.service)+'</p>'+(r.discount?'<p><b>Бонус −'+r.discount+'% · '+(r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></p>':'')+(mode==='orders'||!hours?'<small>'+esc(r.slot||r.wish)+'</small>':'')+'</div></div>'+(direct?'<a href="'+direct+'">Написать в Telegram ↗</a>':'')+'<details class=details><summary>Детали и действия</summary>'+(r.client?btn('Карточка клиента','openClient('+r.client+',0)','slot-link'):'')+'<p>№'+r.id+' '+esc(r.worker)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.contact)+'</p><div class=row>'+(active?(!r.worker?b('Беру','take'):'')+(r.slot&&['Новая','В работе'].includes(r.status)?b('Подтвердить','confirm'):'')+(false?b('Через бота','message'):'')+btn(r.slot?'Перенести':'Выбрать время','move('+r.id+')')+(r.status==='Подтверждена'?b('Пришла','done'):'')+b('Отменить','cancel'):'')+'</div></details></section>'
 }
 function move(id){moving=order(id);mode='cal';choice=null;render();scrollTo(0,0)}
 function submitForm(e,op){e.preventDefault();let p=Object.fromEntries(new FormData(e.target));if(op==='request'){p.ok=true;p.tm=choice.tm;p.dur=choice.dur;p.note=p.note||'Без пожеланий'}if(op==='week')p.idx=idx;if(op==='manual'&&e.target.querySelector('.manual-choices')){const chosen=manualIds(e.target);if(!chosen.some(i=>i<5)){err.textContent='Выбери основную услугу.';return}const needed=chosen.reduce((v,i)=>v+catalog[i][1],0);if(Number(p.dur)<needed){err.textContent='Этим услугам нужно не меньше '+lengthText(needed)+'.';return}p.service=chosen.map(i=>catalog[i][0]).join(' + ')}load(op,p)}
@@ -256,19 +266,20 @@ function activeOrder(){return data.mine.find(r=>!['Визит состоялся
 let refreshingBooking=false,completedInSession=false
 async function refreshClientBooking(){
  if(!data||data.admin||demo||document.hidden||busy||refreshingBooking)return
- const watched=activeOrder();if(!watched)return
+ const watched=activeOrder();if(!watched&&!['home','record','services','time'].includes(screen))return
  const previous=data, controller=new AbortController()
  const timeout=setTimeout(()=>controller.abort(),9000)
  refreshingBooking=true
  try{
   const fresh=await request('watch_booking',{},controller.signal)
-  if(fresh.closed||busy||data!==previous||document.hidden||(fresh.active?.id===watched.id&&fresh.active?.rev===watched.rev))return
+  if(fresh.closed||busy||data!==previous||document.hidden||(fresh.active?.id===watched?.id&&fresh.active?.rev===watched?.rev&&Boolean(fresh.blocked)===Boolean(previous.blocked)))return
   const next=await request('get',{},controller.signal)
   if(next.closed||next.admin||busy||data!==previous||document.hidden)return
+  if(screen==='bonus'&&root.querySelector('.visit-review[open]'))return
   data=next
-  const ended=!activeOrder()||activeOrder().id!==watched.id
+  const ended=watched&&(!activeOrder()||activeOrder().id!==watched.id)
   if(ended)completedInSession=data.mine.some(r=>r.id===watched.id&&r.status==='Визит состоялся')
-  if(ended&&transfer?.id===watched.id){
+  if((ended&&transfer?.id===watched.id)||(next.blocked&&['services','time'].includes(screen))){
    transfer=null;pick=null;selectedServices=[];legacyMinutes=0;bookingNote='';subscribed=false
    view('record')
   }else if(['home','record','bonus'].includes(screen)){err.textContent='';render()}
@@ -281,16 +292,17 @@ function prefill(r){
  selectedServices=[...new Set(list)]
  legacyMinutes=r&&!list.length?(r.dur||90):0
 }
-function start(repeat=false){transfer=null;bookingNote='';prefill(repeat?past()[0]:null);subscribed=false;repeat&&hasMain()?chooseTime():view('services')}
+const blockedNotice=()=>block('<b>Онлайн-запись недоступна для твоего аккаунта.</b><small>История визитов и отзывы по-прежнему доступны.</small>')
+function start(repeat=false){if(data.blocked){view('record');return}transfer=null;bookingNote='';prefill(repeat?past()[0]:null);subscribed=false;repeat&&hasMain()?chooseTime():view('services')}
 function homeScreen(){
  const r=activeOrder(),prev=past()[0];prefill(prev)
  let d=earliest(),time=d?clock(hoursFor(d)[0].tm):''
  return '<div class=home>'+logo(true)+'<h2>Привет, '+esc(data.name||'милая')+'</h2>'+
  (r?block('<small>'+esc(r.status)+'</small><h3>'+esc(r.slot||r.service)+'</h3>'+esc(r.service))+big('Открыть запись',"view('record')"):
  block('<small>Ближайшей записи нет</small><h3>'+(prev?'Пора обновить маникюр':'Давай выберем время')+'</h3>'+(prev?'<small>Прошлый визит '+(demo?'3 недели назад':prev.day?pretty(prev.day,{day:'numeric',month:'long'}):'состоялся')+'</small>':''))+
- (prev&&prev.price&&hasMain()?big('Повторить: '+esc(prev.service.replace('Маникюр с покрытием','покрытие').replace(' + Снятие',' и снятие'))+', '+clientTotal(),'start(true)'):'')+big(prev?'Выбрать другие услуги':'Выбрать услуги','start()',!!prev))+
+ (data.blocked?blockedNotice():(prev&&prev.price&&hasMain()?big('Повторить: '+esc(prev.service.replace('Маникюр с покрытием','покрытие').replace(' + Снятие',' и снятие'))+', '+clientTotal(),'start(true)'):'')+big(prev?'Выбрать другие услуги':'Выбрать услуги','start()',!!prev)))+
  loyaltyCard()+
- (!r?block('<b>Ближайшее окошко</b><small>'+(d?pretty(d)+', '+time:'Уточни у мастера в чате')+'</small>'):'')+'</div>'
+ (!r&&!data.blocked?block('<b>Ближайшее окошко</b><small>'+(d?pretty(d)+', '+time:'Уточни у мастера в чате')+'</small>'):'')+'</div>'
 }
 function step(n,back){return '<div class=steps>'+[1,2,3].map(i=>'<span class="'+(n>=i?'lit':'')+'"></span>').join('')+'</div><div class=between><small>Шаг '+n+' из 3</small>'+btn('‹ Назад',back,'back')+'</div>'}
 function svc(i){
@@ -310,6 +322,7 @@ function servicesScreen(){
  '<div class=bottom><small role=status>'+total+'</small>'+(hasMain()?big('Выбрать время','chooseTime()'):'<button type=button class="big pink" disabled>Выбрать время</button>')+'</div></div>'
 }
 function chooseTime(){
+ if(data.blocked){view('record');return}
  if(!hasMain()&&!transfer){view('services');return}
  selectedDay=earliest()||Object.keys(data.range)[0]||data.today;pick=null;subscribed=false
  let keys=Object.keys(data.range);windowStart=keys[Math.max(0,keys.indexOf(selectedDay)-1)]
@@ -346,21 +359,46 @@ async function mutate(op,p){
 }
 function record(){
  let r=activeOrder()
- if(!r)return '<div class=home>'+logo(true)+'<h2>Мои записи</h2>'+block(completedInSession?'<b>Визит состоялся</b><small>Запись перенесена в историю во вкладке «Бонусы».</small>':'Нет активных записей')+big('Записаться','start()')+'</div>'
+ if(!r)return '<div class=home>'+logo(true)+'<h2>Мои записи</h2>'+block(completedInSession?'<b>Визит состоялся</b><small>Запись перенесена в историю во вкладке «Бонусы».</small>':'Нет активных записей')+(completedInSession?inviteReview():'')+(data.blocked?blockedNotice():big('Записаться','start()'))+'</div>'
  prefill(r)
  const bookedDuration=r.dur||need()
  const confirmed=r.status==='Подтверждена',title=confirmed?'Вы записаны':r.status==='Ждём ответа'?'Мила предложила время':'Заявка отправлена'
  return '<div class=sheet>'+step(3,"view('home')")+'<h2>'+title+'</h2><div class="block pink">'+(r.day?'<strong style="font-size:40px">'+clock(r.tm)+'</strong>'+pretty(r.day)+'<div>Окончание около '+clock(r.tm+bookedDuration)+'</div>':esc(r.service))+'</div>'+
  block(r.service.split(' + ').map(s=>'<div class=prices><span>'+esc(s)+'</span><b>'+rub(catalog.find(c=>c[0]===s)?.[2])+'</b></div>').join('')+(r.discount?'<div class=prices><span>Бонус за визиты</span><b>−'+r.discount+'%</b></div>':'')+'<div class=prices>Оплата на месте<b>'+(r.price!=null&&r.service.split(' + ').some(s=>catalog.find(c=>c[0]===s)?.[2]==null)?'от ':'')+rub(r.price)+'</b></div>')+
  block('<b>Молодечно, Будавников, 15А, 1 этаж</b><small>'+(confirmed?'Напомним за 24 часа и за 2 часа':'Дождись подтверждения Милы в Telegram')+'</small>')+
- '<div class=row><a class="big outline" target="_blank" rel="noopener" href="https://yandex.by/maps/?text=Молодечно%20Будавников%2015А">Маршрут</a>'+(confirmed&&r.day?calendarLink(r):'')+'</div><div class=bottom>'+(r.status==='Ждём ответа'&&r.day?big('Подтвердить время',"mutate('accept',activeOrder())"):'')+big('Перенести запись','transfer=activeOrder();chooseTime()')+btn('Отменить запись',"if(confirm('Отменить запись?'))mutate('drop',activeOrder())",'plain')+'</div></div>'
+ '<div class=row><a class="big outline" target="_blank" rel="noopener" href="https://yandex.by/maps/?text=Молодечно%20Будавников%2015А">Маршрут</a>'+(confirmed&&r.day?calendarLink(r):'')+'</div><div class=bottom>'+(r.status==='Ждём ответа'&&r.day?big('Подтвердить время',"mutate('accept',activeOrder())"):'')+(data.blocked?blockedNotice():big('Перенести запись','transfer=activeOrder();chooseTime()'))+btn('Отменить запись',"if(confirm('Отменить запись?'))mutate('drop',activeOrder())",'plain')+'</div></div>'
 }
 function calendarLink(r){
  let at=m=>new Date(Date.parse(r.day+'T00:00:00+03:00')+m*60000).toISOString().replaceAll('-','').replaceAll(':','').replace('.000','')
  return '<a class="big outline" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.service)+'&dates='+at(r.tm)+'/'+at(r.tm+(r.dur||need()))+'&location=Молодечно%20Будавников%2015А">В календарь</a>'
 }
+let openReviewId=0
+function starsText(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+function reviewVisitCard(r){
+ const v=r.review||{},rating=v.rating||0
+ const caption=(r.day?pretty(r.day,{day:'numeric',month:'long'})+' · ':'')+r.service
+ return '<article class="block history-visit"><strong>'+esc(caption)+'</strong>'+(rating?'<span class=review-stars aria-label="'+rating+' из 5">'+starsText(rating)+'</span>'+(v.body?'<p class=review-text>'+esc(v.body)+'</p>':''):'')+
+ '<details class=visit-review '+(openReviewId===r.id?'open':'')+'><summary>'+(rating?'Изменить отзыв':'Оставить отзыв')+'</summary><form onsubmit="submitVisitReview(event,'+r.id+')"><fieldset><legend>Оценка визита</legend><div class=star-picker>'+[1,2,3,4,5].map(i=>'<label class="'+(i<=rating?'filled':'')+'"><input type=radio name=rating value="'+i+'" aria-label="'+i+' из 5" '+(i===rating?'checked ':'')+'required onchange="fillStars(this)"><span aria-hidden=true>★</span></label>').join('')+'</div></fieldset><label>Комментарий <small>(необязательно)</small><textarea name=body rows=3 maxlength=1000 placeholder="Как прошёл визит?">'+esc(v.body||'')+'</textarea></label><small>Отзыв увидят только Мила и администратор.</small><button class=primary>Сохранить отзыв</button><small class=review-result role=status></small></form></details></article>'
+}
+function fillStars(input){
+ for(const el of input.form.querySelectorAll('.star-picker label'))el.classList.toggle('filled',Number(el.querySelector('input').value)<=Number(input.value))
+}
+async function submitVisitReview(e,id){
+ e.preventDefault();if(busy)return
+ const f=e.target,v=new FormData(f),result=f.querySelector('.review-result');if(!v.has('rating'))return
+ busy=true;result.textContent='Сохраняем…'
+ try{
+  const res=await request('review_visit',{id,rating:Number(v.get('rating')),body:v.get('body')||''})
+  const r=data.mine.find(row=>row.id===id);if(r)r.review=res.review
+  if(screen==='bonus'){openReviewId=0;render();err.textContent='Спасибо, отзыв сохранён.'}
+ }catch(e){result.textContent=e.message}
+ finally{busy=false}
+}
+function inviteReview(){
+ const pending=past().find(r=>!r.review);return pending?big('Оставить отзыв',"openReviewId="+pending.id+";view('bonus')",true):''
+}
 function bonus(){
- return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+loyaltyCard()+block(visitCount()+'<small>Считаются визиты, которые Мила отметила как состоявшиеся.</small>')+'<b>История</b><div class=history>'+ (past().map(r=>block('<span>'+ (r.day?pretty(r.day,{day:'numeric',month:'long'})+', ':'')+esc(r.service)+'</span>'+(r.discount?'<b>−'+r.discount+'%</b>':''))).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+big(activeOrder()?'Открыть запись':'Записаться',activeOrder()?"view('record')":'start()')+'</div></div>'
+ return '<div class=sheet><div class=between><h2>Ваши визиты</h2>'+logo()+'</div>'+loyaltyCard()+block(visitCount()+'<small>Считаются визиты, которые Мила отметила как состоявшиеся.</small>')+'<b>История</b><div class=history>'+ (past().map(reviewVisitCard).join('')||'Здесь появятся завершённые визиты.')+'</div><div class=bottom>'+(activeOrder()?big('Открыть запись',"view('record')"):data.blocked?blockedNotice():big('Записаться','start()'))+'</div></div>'
 }
 function displayClient(){
  const showNav=['home','record','bonus'].includes(screen)
@@ -400,11 +438,71 @@ function entry(pause,s){
  const extra=pause?'<input type=hidden name=name value="Перерыв"><input type=hidden name=contact value="—"><input type=hidden name=service value="Перерыв">':field('Имя','name')+manualPicker()+field('Телефон, @username или прочерк','contact')
  modal(form('manual',extra+field('Время','time',s?clock(s.tm):'','time')+field('Минут','dur',s?s.dur:pause?60:90,'number'),pause?'Сохранить перерыв':'Добавить запись')+(s?btn('Убрать окно',"load('close',{tm:"+s.tm+"})"):''))
 }
+let archiveState={query:'',offset:0,uid:0,oid:0,historyOffset:0,result:null,detail:null,loading:false,error:'',notice:''}
+let archiveSeq=0
+async function getArchive(detail=false){
+ const s=archiveState,current=++archiveSeq
+ s.loading=true;s.error='';render()
+ try{
+  const v=detail?await request('archive_client',{uid:s.uid,oid:s.oid,offset:s.historyOffset}):await request('archive_list',{q:s.query,offset:s.offset})
+  if(current!==archiveSeq)return
+  if(detail)s.detail=v;else s.result=v
+ }catch(e){if(current===archiveSeq)s.error=e.message}
+ finally{if(current===archiveSeq){s.loading=false;if(mode==='clients')render()}}
+}
+function openArchive(){archiveState.uid=archiveState.oid=0;archiveState.notice='';return getArchive()}
+function openClient(uid,oid){
+ mode='clients';moving=null;choice=null
+ Object.assign(archiveState,{uid,oid,historyOffset:0,detail:null,notice:''})
+ scrollTo(0,0);getArchive(true)
+}
+function searchArchive(e){
+ e.preventDefault();archiveState.query=(new FormData(e.target).get('q')||'').trim();archiveState.offset=0;getArchive()
+}
+function moveArchive(by,detail){
+ const prop=detail?'historyOffset':'offset'
+ archiveState[prop]=Math.max(0,archiveState[prop]+by*20);scrollTo(0,0);getArchive(detail)
+}
+function archivePager(offset,more,detail){
+ if(!offset&&!more)return ''
+ return '<div class="between archive-pages">'+(offset?btn('← Назад','moveArchive(-1,'+detail+')'):'<span></span>')+'<small>Страница '+(Math.floor(offset/20)+1)+'</small>'+(more?btn('Дальше →','moveArchive(1,'+detail+')'):'<span></span>')+'</div>'
+}
+async function setClientBlock(enabled){
+ const s=archiveState,uid=s.uid
+ if(!uid||s.loading||!confirm(enabled?'Запретить этому клиенту новые онлайн-записи и переносы? Уже созданные записи не отменятся.':'Снова разрешить онлайн-запись этому клиенту?'))return
+ const current=++archiveSeq
+ s.error='';s.loading=true;render()
+ try{
+  const v=await request('client_block',{uid,blocked:enabled})
+  if(current!==archiveSeq)return
+  s.detail.blocked=v.blocked;s.notice=v.message
+ }catch(e){if(current===archiveSeq)s.error=e.message}
+ finally{if(current===archiveSeq){s.loading=false;if(mode==='clients')render()}}
+}
+function archiveScreen(){
+ const s=archiveState,d=s.detail
+ const info=s.loading?'<p class=hint role=status>Загружаем…</p>':s.error?'<p class=notice role=alert>'+esc(s.error)+'</p>':''
+ if(s.uid||s.oid){
+  return btn('‹ К списку','openArchive()','back')+info+(d?'<section class=archive-profile><div class=between><h2>'+esc(d.name||'Клиентка')+'</h2>'+ (d.blocked?'<span class=archive-badge>Запись закрыта</span>':'')+'</div>'+
+  (d.uid?'<small>Telegram · '+esc(d.username?'@'+d.username:'ID '+d.uid)+'</small>':'<small>Ручная запись без Telegram ID</small>')+
+  (d.contact&&d.contact!=='Через Telegram'?'<p>'+esc(d.contact)+'</p>':'')+
+  (d.uid?(s.loading?'':btn(d.blocked?'Разблокировать запись':'Заблокировать запись','setClientBlock('+(!d.blocked)+')',d.blocked?'primary':'slot-link archive-block')):'<small>Для блокировки нужна запись через Telegram.</small>')+
+  (s.notice?'<p class=hint role=status>'+esc(s.notice)+'</p>':'')+'</section><h3>История записей</h3>'+
+  d.items.map(r=>'<section class=archive-visit><small>'+esc(r.slot||r.wish||'Дата не указана')+'</small><b>'+esc(r.service)+'</b><small>'+esc(r.status)+(r.price==null?'':' · '+rub(r.price))+'</small>'+
+      (r.review?'<div class=archive-review><b class=review-stars aria-label="'+r.review.rating+' из 5">'+starsText(r.review.rating)+'</b>'+(r.review.body?'<p class=review-text>'+esc(r.review.body)+'</p>':'')+'</div>':'')+'</section>').join('')+
+  (s.loading?'':archivePager(s.historyOffset,d.more,true)):'')
+ }
+ const listing=s.result?.clients||[]
+ return '<section class=archive-search><form onsubmit="searchArchive(event)"><label for=archive-q>Поиск по имени, @нику или контакту</label><div class=row><input id=archive-q name=q maxlength=80 value="'+esc(s.query)+'"><button class=primary>Найти</button></div></form></section>'+info+
+ (listing.length?listing.map(r=>'<button type=button class=archive-row onclick="openClient('+r.uid+','+(r.uid?0:r.oid)+')"><span><b>'+esc(r.name||'Клиентка')+'</b><small>'+esc(r.uid?(r.username?'@'+r.username:'Telegram'):'Ручная запись')+' · '+r.visits+' '+plural(r.visits,'визит','визита','визитов')+'</small></span>'+(r.blocked?'<span class=archive-badge>Запись закрыта</span>':'<span aria-hidden=true>›</span>')+'</button>').join(''):
+ (!s.loading&&!s.error?'<p class=hint>Клиенты не найдены.</p>':''))+(s.loading?'':archivePager(s.offset,s.result?.more,false))
+}
 function render(){
  if(!data.admin)return displayClient()
  
- let a=data.admin,titles=['Календарь','Заявки','График'],modes=['cal','orders','week'];
- let h=a?'<nav>'+titles.map((l,i)=>btn(ico(modes[i])+l+(i===1?' ('+data.orders.length+')':''),"go('"+modes[i]+"')",mode===modes[i]?'on':'')).join('')+'</nav>':'';
+ let a=data.admin,titles=['Календарь','Заявки','График','Клиенты'],modes=['cal','orders','week','clients'];
+ let h=a?'<nav class=admin-nav>'+titles.map((l,i)=>btn(ico(modes[i])+l+(i===1?' ('+data.orders.length+')':''),"go('"+modes[i]+"')",mode===modes[i]?'on':'')).join('')+'</nav>':'';
+ if(mode==='clients'){root.innerHTML=h+'<div class=top><h2>Клиенты</h2></div>'+archiveScreen();return}
  if(mode==='cal'&&!moving){root.innerHTML=h+master()+'<section>'+detailHours('<div class="row slot-day-actions">'+btn('Закрыть день',"if(confirm('Убрать свободные часы?'))load('off')")+btn('По графику',"load('reset')")+'</div>')+'</section>'+btn('Обновить','load()');alignDays();return}
  h+='<div class=top><h2>'+(a?['Расписание','Заявки','График работы'][modes.indexOf(mode)]:'Выбери дату')+'</h2>'+btn(ico('refresh'),'choice=null;load()')+'</div>';
  if(!a)h+='<div class=hint>Молодечно, Будавников, 15А · 1 этаж</div>';

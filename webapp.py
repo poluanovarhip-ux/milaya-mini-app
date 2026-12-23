@@ -19,14 +19,88 @@ def clean(p,k,n):
  v=p[k].strip();require(0<len(v)<=n and '\n' not in v,'Проверь поля формы.');return v
 def length(s):
  return b.length(s)
+def page(p):
+ off=p.get('offset',0)
+ require(type(off) is int and 0<=off<=100000,'Проверь номер страницы.')
+ return off
+def archive_list(p):
+ off=page(p);q=p.get('q','')
+ require(isinstance(q,str) and len(q)<=80,'Запрос не длиннее 80 символов.')
+ q=q.strip().casefold()
+ rows=b.db.execute("""
+ WITH last_orders AS (
+  SELECT uid,MAX(id) AS oid,COUNT(*) AS total,
+         SUM(CASE WHEN status='Визит состоялся' THEN 1 ELSE 0 END) AS visits
+  FROM orders WHERE uid>0 GROUP BY uid
+  UNION ALL
+  SELECT 0,id,1,CASE WHEN status='Визит состоялся' THEN 1 ELSE 0 END
+  FROM orders WHERE uid=0 AND svc!='Перерыв'
+ ), clients AS (
+  SELECT src.uid,src.oid,src.total,src.visits,
+         CASE WHEN src.uid>0 THEN COALESCE(NULLIF(json_extract(n.v,'$'),''),'Клиентка') ELSE o.note END AS name,
+         COALESCE(json_extract(t.v,'$'),'') AS username,
+         o.contact AS contact,c.uid IS NOT NULL AS blocked
+  FROM last_orders src JOIN orders o ON o.id=src.oid
+  LEFT JOIN kv n ON n.k='nm'||src.uid LEFT JOIN kv t ON t.k='user'||src.uid
+  LEFT JOIN client_blocks c ON c.uid=src.uid
+  WHERE src.uid=0 OR (src.uid<>? AND src.uid<>?)
+ )
+ SELECT uid,oid,name,username,visits,total,blocked FROM clients
+ WHERE ?='' OR instr(casefold(name),?)>0 OR instr(casefold(username),?)>0 OR instr(casefold(contact),?)>0
+ ORDER BY oid DESC LIMIT 21 OFFSET ?
+ """,(b.get('owner',0),b.get('mila',0),q,q,q.lstrip('@') or q,q,off)).fetchall()
+ return {'clients':[dict(row) for row in rows[:20]],'more':len(rows)>20}
+def archive_client(p):
+ uid=p.get('uid',0);oid=p.get('oid',0);off=page(p)
+ require(type(uid) is int and type(oid) is int and 0<=uid<2**53 and 0<=oid<2**53)
+ if uid:
+  require(uid not in b.team())
+  key,where=uid,'o.uid=?'
+ else:
+  key,where=oid,"o.id=? AND o.uid=0 AND o.svc!='Перерыв'"
+ # where is chosen from the two fixed conditions above; actual IDs are bound.
+ rows=b.db.execute("""
+ SELECT o.*, rv.rating AS rating, rv.body AS review_body,rv.updated AS review_updated
+ FROM orders o LEFT JOIN reviews rv ON rv.oid=o.id
+ WHERE """+where+" ORDER BY o.id DESC LIMIT 21 OFFSET ?",(key,off)).fetchall()
+ require(rows,'Клиент не найден.')
+ latest=rows[0];items=[]
+ for r in rows[:20]:
+  details=summary(r)
+  item={k:details[k] for k in ('id','slot','wish','day','status','price','service','discount')}
+  if r['rating'] is not None:item['review']={'rating':r['rating'],'body':r['review_body'],'updated':r['review_updated']}
+  items.append(item)
+ return {'uid':uid,'oid':oid,'name':b.get('nm'+str(uid),'Клиентка') if uid else latest['note'],
+         'username':b.get('user'+str(uid),'') if uid else '', 'contact':latest['contact'],
+         'blocked':b.client_blocked(uid) if uid else False,'items':items,'more':len(rows)>20}
 def call(user,p):
  u=user['id'];admin=u in b.team();a=p['op'];day=p.get('day') or str(b.today());date=dt.date.fromisoformat(day)
  require(abs((date-b.today()).days)<730)
+ if a in ('archive_list','archive_client','client_block'):
+  if not admin:raise PermissionError
+  if a=='archive_list':return archive_list(p)
+  if a=='archive_client':return archive_client(p)
+  target=p.get('uid');enabled=p.get('blocked')
+  require(type(target) is int and 0<target<2**53 and type(enabled) is bool and target not in b.team())
+  require(b.one('SELECT 1 FROM orders WHERE uid=?',target),'Клиент не найден.')
+  if enabled:b.db.execute('INSERT OR IGNORE INTO client_blocks VALUES(?,?,?)',(target,u,b.stamp()))
+  else:b.db.execute('DELETE FROM client_blocks WHERE uid=?',(target,))
+  return {'blocked':enabled,'message':'Запись заблокирована.' if enabled else 'Запись снова доступна.'}
+ if a=='review_visit':
+  if admin:raise PermissionError
+  oid=p.get('id');rating=p.get('rating');body=p.get('body','')
+  require(type(oid) is int and 0<oid<2**53)
+  require(type(rating) is int and 1<=rating<=5,'Поставь от 1 до 5 звёзд.')
+  require(isinstance(body,str) and len(body.strip())<=1000,'Отзыв не длиннее 1000 символов.')
+  require(b.one("SELECT 1 FROM orders WHERE id=? AND uid=? AND status='Визит состоялся'",oid,u),'Отзыв можно оставить только о своём состоявшемся визите.')
+  result=dict(rating=rating,body=body.strip(),updated=b.stamp())
+  b.db.execute("INSERT INTO reviews(oid,rating,body,updated) VALUES(?,?,?,?) ON CONFLICT(oid) DO UPDATE SET rating=excluded.rating,body=excluded.body,updated=excluded.updated",(oid,rating,result['body'],result['updated']))
+  return {'review':result}
  if a=='watch_booking':
   if admin:raise PermissionError
   if len(b.team())!=2:return {'closed':True}
   row=b.one("SELECT id,rev FROM orders WHERE uid=? AND status NOT IN ('Визит состоялся','Отмена') ORDER BY id DESC LIMIT 1",u)
-  return {'active':dict(row) if row else None}
+  return {'active':dict(row) if row else None,'blocked':b.client_blocked(u)}
  if a=='get':
   if not admin and len(b.team())!=2:return {'closed':True}
   result={'admin':admin,'day':day,'today':str(b.today()),'days':{},'slots':[],'orders':[]}
@@ -48,7 +122,12 @@ def call(user,p):
   result['name']=user.get('first_name','милая')
   if not admin:
    result['loyalty']=b.loyalty(u)
+   result['blocked']=b.client_blocked(u)
    result['mine']=[{k:v for k,v in summary(r).items() if k in ('id','slot','tm','day','dur','service','rev','status','price','discount','base_price')} for r in b.db.execute("SELECT * FROM orders WHERE uid=? AND status!='Отмена' ORDER BY id DESC",(u,))]
+   reviews={r['oid']:dict(rating=r['rating'],body=r['body'],updated=r['updated']) for r in
+            b.db.execute('SELECT r.* FROM reviews r JOIN orders o ON o.id=r.oid WHERE o.uid=?', (u,))}
+   for record in result['mine']:
+    if record['id'] in reviews:record['review']=reviews[record['id']]
    result['range']={}
    start=max(date,b.today())
    for j in range(35):
@@ -56,6 +135,7 @@ def call(user,p):
     result['range'][key]=[dict(tm=x['tm'],dur=x['dur']) for x in b.open_parts(key,join=True)]
   return result
  if not admin:
+  if a in ('request','early','reschedule'):require(not b.client_blocked(u),b.BLOCKED_MESSAGE)
   if a=='early':
    need=int(p['need']);t=int(p['tm']);require(5<=need<=600 and 0<=(date-b.today()).days<=70)
    choices=[]
@@ -156,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
    if self.path!='/api' or not 1<=n<=16000:raise PermissionError
    p=json.loads(self.rfile.read(n));user=auth(p.pop('auth',''))
    with b.db:
-    b.db.execute('BEGIN' if p.get('op')=='watch_booking' else 'BEGIN IMMEDIATE');v=call(user,p)
+    b.db.execute('BEGIN' if p.get('op') in ('watch_booking','archive_list','archive_client') else 'BEGIN IMMEDIATE');v=call(user,p)
    return self.reply(200,b.dump(v))
   except PermissionError:return self.reply(403,b.dump({'error':'Открой приложение заново через бота.'}))
   except Exception as e:return self.reply(400,b.dump({'error':str(e) if isinstance(e,ValueError) and str(e)[:1].isupper() else 'Проверь данные и обнови календарь.'}))

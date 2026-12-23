@@ -149,8 +149,8 @@ with b.db:b.db.execute("INSERT INTO orders(uid,status,svc) VALUES(?,'Визит 
 assert call(uid,'get')['loyalty']['ready']
 assert call(uid+1,'get')['loyalty']['count']==0
 dd=str(b.today()+b.timedelta(days=45))
-def via(uid,op,**kw):
- with b.db:return web.call(dict(id=uid,first_name='Test'),dict(op=op,day=dd,**kw))
+def via(actor,op,**kw):
+ with b.db:return web.call(dict(id=actor,first_name='Test'),dict(op=op,day=dd,**kw))
 via(2,'add',times='10:00/180 14:00/180')
 params=dict(service=b.catalogue[0][0]+' + '+b.catalogue[4][0]+' + '+b.catalogue[5][0],contact='Telegram',note='test',ok=True)
 via(2,'add',times='18:00/220')
@@ -168,10 +168,53 @@ via(uid,'reschedule',id=r['id'],rev=r['rev'],tm=0)
 r=via(uid,'get')['mine'][0]
 assert r['price']==64 and r['discount']==20
 via(2,'confirm',id=r['id'],rev=r['rev'])
-assert via(uid,'watch_booking')=={'active':{'id':r['id'],'rev':r['rev']+1}}
-assert via(uid+1,'watch_booking')=={'active':None}
+assert via(uid,'watch_booking')=={'active':{'id':r['id'],'rev':r['rev']+1},'blocked':False}
+assert via(uid+1,'watch_booking')=={'active':None,'blocked':False}
 via(2,'done',id=r['id'],rev=r['rev']+1)
-assert via(uid,'watch_booking')=={'active':None}
+assert via(uid,'watch_booking')=={'active':None,'blocked':False}
 assert via(uid,'get')['loyalty']==dict(count=0,goal=6,percent=20,ready=False,reserved=False)
 assert via(uid,'get')['mine'][0]['discount']==20
 print('Loyalty: threshold, ownership, price, cancellation, reschedule and redemption OK')
+
+# Milaya: visits, reviews and reversible blocks, with role/ownership guards.
+def refused(who,op,**kw):
+ try:via(who,op,**kw)
+ except (PermissionError,ValueError):return
+ raise AssertionError((who,op,'unexpectedly allowed'))
+with b.db:b.setv('nm'+str(uid),'Тестовая Клиентка');b.setv('user'+str(uid),'fixture_user')
+refused(uid,'archive_list')
+refused(uid,'archive_client',uid=uid)
+refused(uid,'client_block',uid=uid,blocked=True)
+refused(2,'client_block',uid=1,blocked=True)
+refused(uid+1,'review_visit',id=r['id'],rating=5)
+refused(uid,'review_visit',id=r['id'],rating=6)
+refused(uid,'review_visit',id=r['id'],rating=True)
+refused(uid,'review_visit',id=r['id'],rating=4,body='я'*1001)
+assert via(uid,'review_visit',id=r['id'],rating=5,body='Тест: <b>текст</b>')['review']['rating']==5
+assert via(uid,'review_visit',id=r['id'],rating=4,body='   ')['review']['body']==''
+assert b.one('SELECT COUNT(*) FROM reviews WHERE oid=?',r['id'])[0]==1
+assert via(uid,'get')['mine'][0]['review']['rating']==4
+assert all('review' not in row for row in via(uid+1,'get')['mine'])
+matching=via(2,'archive_list',q='КЛИЕНТКА')['clients']
+assert any(x['uid']==uid and x['visits']==7 for x in matching)
+assert via(1,'archive_list',q='@fixture_user')['clients'][0]['uid']==uid
+detail=via(2,'archive_client',uid=uid)
+assert detail['items'][0]['review']['rating']==4
+manual=via(2,'archive_list',q='Аня')['clients']
+assert manual and manual[0]['uid']==0 and via(2,'archive_client',oid=manual[0]['oid'])['uid']==0
+assert via(1,'client_block',uid=uid,blocked=True)['blocked']
+assert via(2,'archive_client',uid=uid)['blocked']
+assert via(uid,'get')['blocked'] and via(uid,'watch_booking')['blocked']
+refused(uid,'request',tm=1080,**params)
+assert via(uid,'review_visit',id=r['id'],rating=3)['review']['rating']==3
+assert not via(1,'client_block',uid=uid,blocked=False)['blocked']
+params=dict(service=b.catalogue[0][0],contact='Telegram',note='test',ok=True)
+via(uid,'request',tm=1080,**params)
+active=via(uid,'get')['mine'][0]
+assert via(1,'client_block',uid=uid,blocked=True)['blocked']
+assert via(uid,'get')['mine'][0]['id']==active['id']
+refused(uid,'reschedule',id=active['id'],rev=active['rev'],tm=600)
+refused(uid,'review_visit',id=active['id'],rating=5)
+via(uid,'drop',id=active['id'],rev=active['rev'])
+assert via(uid,'watch_booking')['active'] is None
+print('Archive: Cyrillic search, manual records, private editable reviews, block/unblock and existing bookings OK')
