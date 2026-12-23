@@ -59,10 +59,15 @@ def call(user,p):
      if (key<day or x['tm']<t) and b.future(key,x['tm']) and x['dur']>=need:choices.append([key,x['tm']])
    b.setv('early:'+str(u),dict(need=need,look=choices,until=b.now()+86400*72))
    return {'message':'Сообщим, если освободится более раннее время.'}
-  if a in ('reschedule','drop'):
+  if a in ('reschedule','drop','accept'):
    r=getrow(p);require(r['uid']==u);i=r['id']
    if a=='drop':
     b.release(i);b.db.execute("UPDATE orders SET status='Отмена',rev=rev+1 WHERE id=?",(i,));b.setv('early:'+str(u),None)
+   elif a=='accept':
+    require(r['status']=='Ждём ответа' and r['slot'],'Нет предложенного времени для подтверждения.')
+    slot=b.one('SELECT * FROM slots WHERE oid=?',i)
+    require(slot and b.future(slot['day'],slot['tm']),'Это время уже прошло. Выберите новое.')
+    b.db.execute("UPDATE orders SET status='Подтверждена',rev=rev+1 WHERE id=?",(i,))
    else:
     t=int(p['tm']);slot=next((x for x in b.free(day) if x['tm']==t and x['dur']==p['dur']),None)
     require(slot and slot['dur']>=length(r['svc']))
@@ -104,6 +109,7 @@ def call(user,p):
  elif a in ['take','confirm','cancel','done','message','move']:
   r=getrow(p);i=r['id'];w=r['worker']
   if a=='message':
+   require(not b.app_only(),'Переписка через бота выключена. Используйте Telegram клиентки.')
    require(r['uid'] and w==u,'Сначала возьми заявку в работу.')
    b.send(r['uid'],'💬 '+b.name(u)+' · №'+str(i)+'\n'+clean(p,'message',650),b.key('Ответить','msg:'+str(i)+':'+str(r['rev'])))
    return {'message':'Сообщение поставлено в очередь.'}

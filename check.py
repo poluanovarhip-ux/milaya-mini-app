@@ -77,3 +77,19 @@ call(6,'drop',id=r['id'],rev=r['rev'])
 assert not call(6,'get')['mine'] and 900 in [z['tm'] for z in b.free(d)]
 assert len(call(2,'get')['week'])==7
 print('Prices, add-on duration, privacy separation, confirmation, reschedule, cancellation OK')
+import os
+os.environ['MILAYA_CLOUD']='1';b.APP_URL='https://test.example'
+h(12,t='/start')
+msg=b.json.loads(b.db.execute('SELECT body FROM queue WHERE uid=12 ORDER BY id DESC LIMIT 1').fetchone()[0])
+assert msg['reply_markup']['keyboard'][0][0]['web_app']['url']=='https://test.example/'
+before=b.one('SELECT COUNT(*) FROM queue WHERE uid=12')[0]
+h(12,t='Хочу написать');assert b.one('SELECT COUNT(*) FROM queue WHERE uid=12')[0]==before
+h(12,'new');assert b.get(12)=={}
+call(12,'request',tm=720,dur=110,**args)
+r=call(12,'get')['mine'][0]
+call(2,'move',id=r['id'],rev=r['rev'],tm=900,dur=120)
+r=call(12,'get')['mine'][0]
+assert r['status']=='Ждём ответа'
+call(12,'accept',id=r['id'],rev=r['rev'])
+assert call(12,'get')['mine'][0]['status']=='Подтверждена'
+print('Telegram menu only, chat text ignored; Mini App accepts proposed time.')

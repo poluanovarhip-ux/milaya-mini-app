@@ -3,6 +3,8 @@ import os, json, sqlite3, secrets, time, urllib.request, urllib.error, getpass, 
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 HOME=Path.home()/'Library'/'Application Support'/'MilayaBot'
+APP_URL=''
+def app_only():return os.environ.get('MILAYA_CLOUD')=='1'
 catalogue=json.loads(Path(__file__).with_name('catalogue.json').read_text())
 services=[v[0] for v in catalogue[:5]]+['Хочу совет мастера']
 def price(s):
@@ -29,10 +31,11 @@ def setv(k,v):db.execute('INSERT OR REPLACE INTO kv VALUES(?,?)',(str(k),dump(v)
 def get(k,d=None):
  r=one('SELECT v FROM kv WHERE k=?',str(k))
  return json.loads(r[0]) if r else d
-def send(u,s,*rows):
+def send(u,s,*rows,reply_markup=None):
  if not u:return
  p={'chat_id':u,'text':s}
- if rows:p['reply_markup']={'inline_keyboard':rows}
+ if reply_markup:p['reply_markup']=reply_markup
+ elif rows:p['reply_markup']={'inline_keyboard':rows}
  db.execute('INSERT INTO queue(uid,body) VALUES(?,?)',(u,dump(p)))
 def team():return [v for v in (get('owner'),get('mila')) if v]
 def name(u):return 'Мила' if u==get('mila') else 'Администратор'
@@ -44,6 +47,10 @@ def home(u):
   rows=[key('🗓 Календарь','cal'),key('Сегодня','day:'+str(today())+':'),key('Недельный график','week'),key('💌 Открытые заявки','list'),key('📊 Сводка','stats')]
   if u==get('owner'):rows.append(key('Мила подключена · отключить' if get('mila') else '🎀 Подключить Милу','pair'))
   send(u,'🎀 Милая  /  '+name(u)+'\nОткрой Mini App кнопкой «Милая» рядом с полем сообщения.\n\n'+('Оба чата подключены.' if get('mila') else 'Сначала подключи Милу. Приём заявок пока закрыт.')+'\n\nСсылка для Instagram\n'+link('instagram')+'\nДля сторис\n'+link('stories'),*rows)
+ elif app_only():
+  text='Привет, милая! 🎀\nВыбери услугу, посмотри цены и найди удобное окошко в приложении. Мила подтвердит запись.\n\n'+addr
+  if APP_URL:send(u,text,reply_markup={'keyboard':[[{'text':'💅 Открыть запись','web_app':{'url':APP_URL+'/'}}]],'resize_keyboard':True,'is_persistent':True})
+  else:send(u,'Онлайн-запись пока не открыта. '+phone)
  else:
   send(u,'Привет, милая! 🎀\n\nОткрой календарь кнопкой «Милая» внизу чата или оставь заявку здесь. Выбери услугу, расскажи, когда удобно, а мы предложим точное время.\n\n'+addr,key('💅 Хочу записаться','new'),key('Мои заявки','list'),key('Адрес и контакты','info'))
 def card(u,r):
@@ -64,19 +71,20 @@ def card(u,r):
    if not w:btn('🙋 Беру','take')
    elif w==u:
     rows.append(key('📅 Выбрать время' if not r['slot'] else '📅 Перенести','month:'+str(today())[:7]+':'+i+'.'+str(r['rev'])))
-    if r['uid']:btn('Написать через бота','msg')
+    if r['uid'] and not app_only():btn('Написать через бота','msg')
     if r['status']=='Подтверждена':btn('Визит состоялся','done')
     if r['uid'] and not r['slot']:btn('Вернуть в общую очередь','free')
     btn('Отменить заявку','cancel')
    user=get('user'+str(r['uid']),'') if r['uid'] else r['contact'].lstrip('@') if r['contact'].startswith('@') else ''
    if re.fullmatch('[a-zA-Z0-9_]{5,32}',user):rows.append([{'text':'↗ Написать в Telegram','url':'https://t.me/'+user}])
    elif r['uid']:rows.append([{'text':'↗ Профиль клиентки','url':'tg://user?id='+str(r['uid'])}])
-  else:
+  elif not app_only():
    if r['status']=='Ждём ответа':
     btn('🤍 Подходит, подтверждаю','yes');btn('Другое время','other')
    if w:btn('Ответить','msg')
    btn('Отменить заявку','cancel')
  if r['status']=='Подтверждена':s+='\n📍 '+addr
+ if not staff and app_only() and APP_URL:rows.append([{'text':'💅 Открыть запись','web_app':{'url':APP_URL+'/'}}])
  send(u,s,*rows)
 def announce(i):
  r=order(i)
@@ -107,6 +115,9 @@ def handle(u,text='',a='',username=''):
     return send(u,'Попроси администратора подтвердить твой ID '+str(u)+'.')
   if param in ['instagram','stories','reels','card','partner']:setv('src'+str(u),param)
   return home(u)
+ if not staff and app_only():
+  if a or text in ['/menu','/cancel']:return home(u)
+  return
  if a=='home' or text in ['/menu','/cancel']:return home(u)
  if a=='info':return send(u,addr+'\n'+phone+'\n@milaya_stu.dio',key('Назад','home'))
  if staff and u==get('owner'):
@@ -163,7 +174,7 @@ def handle(u,text='',a='',username=''):
  if act=='take' and staff and not w:w=u;status='В работе'
  elif act=='free' and w==u and not slot and r['uid']:w=0;status='Новая';slot=''
  elif act=='done' and w==u and status=='Подтверждена':status='Визит состоялся'
- elif act=='msg' and r['uid'] and (w==u or (w and u==r['uid'])):
+ elif act=='msg' and not app_only() and r['uid'] and (w==u or (w and u==r['uid'])):
   if not text or d.get('action')!=a:
    setv(u,{'step':act,'action':a});return send(u,'Напиши дату и время по Минску, например 27.12.2026 в 15:00. Проверь свободное место в своём календаре.' if act=='offer' else 'Напиши сообщение одним текстом. Для выхода /menu')
   if len(text)> (100 if act=='offer' else 900):return send(u,'Сообщение слишком длинное. Сократи его.')
@@ -334,7 +345,7 @@ import ssl,fcntl
 try:
  import certifi
  TLS=ssl.create_default_context(cafile=certifi.where())
-except ImportError:TLS=ssl.create_default_context(cafile='/etc/ssl/cert.pem')
+except ImportError:TLS=ssl.create_default_context()
 def post(url,p):
  req=urllib.request.Request(url,dump(p).encode(),{'Content-Type':'application/json'})
  with urllib.request.urlopen(req,timeout=35,context=TLS) as resp:return json.load(resp)
@@ -378,7 +389,7 @@ def alerts():
    if any(x['tm']==t and x['dur']>=w['need'] for x in free(day)):
     send(u,'Освободилось окошко '+daylabel(day)+' в '+clock(t)+'. Проверь доступность в «Милой».');setv(row[0],None);break
 def main():
- global BOT,TOKEN,HOME
+ global BOT,TOKEN,HOME,APP_URL
  cloud=os.environ.get('MILAYA_CLOUD')=='1'
  if cloud:
   mount=os.environ.get('RAILWAY_VOLUME_MOUNT_PATH','')
@@ -435,13 +446,14 @@ def main():
   print('Сервер Mini App не запустился.');return 2 if cloud else None
  if not cloud:public=connect.address(HOME)
  if public:
-  api('setChatMenuButton',menu_button={'type':'web_app','text':'Милая','web_app':{'url':public+'/'}})
+  APP_URL=public.rstrip('/')
+  api('setChatMenuButton',menu_button={'type':'web_app','text':'Записаться','web_app':{'url':APP_URL+'/'}})
   import atexit
   def clear_menu():
    try:api('setChatMenuButton',menu_button={'type':'default'})
    except Exception:pass
   if public.endswith('.trycloudflare.com'):atexit.register(clear_menu)
-  print('Mini App готово. Нажми «Милая» слева от поля сообщения в Telegram.')
+  print('Mini App готово. Нажми «Записаться» слева от поля сообщения в Telegram.')
  elif not cloud:api('setChatMenuButton',menu_button={'type':'default'})
  else:print('Домен Railway ещё не настроен. Меню Telegram оставлено без изменений.')
  print('Бот запущен.')
