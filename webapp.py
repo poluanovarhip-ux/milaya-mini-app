@@ -22,6 +22,11 @@ def length(s):
 def call(user,p):
  u=user['id'];admin=u in b.team();a=p['op'];day=p.get('day') or str(b.today());date=dt.date.fromisoformat(day)
  require(abs((date-b.today()).days)<730)
+ if a=='watch_booking':
+  if admin:raise PermissionError
+  if len(b.team())!=2:return {'closed':True}
+  row=b.one("SELECT id,rev FROM orders WHERE uid=? AND status NOT IN ('Визит состоялся','Отмена') ORDER BY id DESC LIMIT 1",u)
+  return {'active':dict(row) if row else None}
  if a=='get':
   if not admin and len(b.team())!=2:return {'closed':True}
   result={'admin':admin,'day':day,'today':str(b.today()),'days':{},'slots':[],'orders':[]}
@@ -151,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
    if self.path!='/api' or not 1<=n<=16000:raise PermissionError
    p=json.loads(self.rfile.read(n));user=auth(p.pop('auth',''))
    with b.db:
-    b.db.execute('BEGIN IMMEDIATE');v=call(user,p)
+    b.db.execute('BEGIN' if p.get('op')=='watch_booking' else 'BEGIN IMMEDIATE');v=call(user,p)
    return self.reply(200,b.dump(v))
   except PermissionError:return self.reply(403,b.dump({'error':'Открой приложение заново через бота.'}))
   except Exception as e:return self.reply(400,b.dump({'error':str(e) if isinstance(e,ValueError) and str(e)[:1].isupper() else 'Проверь данные и обнови календарь.'}))

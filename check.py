@@ -168,7 +168,10 @@ via(uid,'reschedule',id=r['id'],rev=r['rev'],tm=0)
 r=via(uid,'get')['mine'][0]
 assert r['price']==64 and r['discount']==20
 via(2,'confirm',id=r['id'],rev=r['rev'])
+assert via(uid,'watch_booking')=={'active':{'id':r['id'],'rev':r['rev']+1}}
+assert via(uid+1,'watch_booking')=={'active':None}
 via(2,'done',id=r['id'],rev=r['rev']+1)
+assert via(uid,'watch_booking')=={'active':None}
 assert via(uid,'get')['loyalty']==dict(count=0,goal=6,percent=20,ready=False,reserved=False)
 assert via(uid,'get')['mine'][0]['discount']==20
 print('Loyalty: threshold, ownership, price, cancellation, reschedule and redemption OK')

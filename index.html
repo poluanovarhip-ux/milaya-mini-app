@@ -89,8 +89,8 @@ body[data-role=m] header:not(:has(.demo))+div+main{padding-top:22px}.home .block
 const tg=window.Telegram?.WebApp,root=document.querySelector('main'),err=document.querySelector('#error'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),pad=n=>String(n).padStart(2,'0'),clock=t=>pad(Math.floor(t/60))+':'+pad(t%60),btn=(s,fn,cl='')=>'<button type="button" class="'+cl+'" onclick="'+fn+'">'+s+'</button>';
 let data,day='',mode='cal',choice=null,moving=null,idx=0,busy=false;
 tg?.ready();tg?.expand();
-async function request(op,p={}){
- let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({day,...p,op,auth:tg?.initData||''})});let v=await res.json();if(v.error)throw Error(v.error);return v
+async function request(op,p={},signal){
+ let res=await fetch('/api',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({day,...p,op,auth:tg?.initData||''})});let v=await res.json();if(v.error)throw Error(v.error);return v
 }
 async function load(op='get',p={}){
  if(busy)return;busy=true;document.body.classList.add('wait');err.textContent='';
@@ -253,6 +253,28 @@ function customerNav(){
 }
 function view(m){screen=m;err.textContent='';render();scrollTo(0,0)}
 function activeOrder(){return data.mine.find(r=>!['Визит состоялся','Отмена'].includes(r.status))}
+let refreshingBooking=false,completedInSession=false
+async function refreshClientBooking(){
+ if(!data||data.admin||demo||document.hidden||busy||refreshingBooking)return
+ const watched=activeOrder();if(!watched)return
+ const previous=data, controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),9000)
+ refreshingBooking=true
+ try{
+  const fresh=await request('watch_booking',{},controller.signal)
+  if(fresh.closed||busy||data!==previous||document.hidden||(fresh.active?.id===watched.id&&fresh.active?.rev===watched.rev))return
+  const next=await request('get',{},controller.signal)
+  if(next.closed||next.admin||busy||data!==previous||document.hidden)return
+  data=next
+  const ended=!activeOrder()||activeOrder().id!==watched.id
+  if(ended)completedInSession=data.mine.some(r=>r.id===watched.id&&r.status==='Визит состоялся')
+  if(ended&&transfer?.id===watched.id){
+   transfer=null;pick=null;selectedServices=[];legacyMinutes=0;bookingNote='';subscribed=false
+   view('record')
+  }else if(['home','record','bonus'].includes(screen)){err.textContent='';render()}
+ }catch(_){/* Retry on the next poll or when the app returns to view. */}
+ finally{clearTimeout(timeout);refreshingBooking=false}
+}
 function past(){return data.mine.filter(r=>r.status==='Визит состоялся')}
 function prefill(r){
  let list=(r?.service||'').split(' + ').map(s=>catalog.findIndex(v=>v[0]===s)).filter(i=>i>=0)
@@ -319,12 +341,12 @@ async function mutate(op,p){
  try{
  if(demo){if(op==='drop')data.mine=data.mine.filter(r=>r.id!==p.id);else data.mine=[{id:100,rev:1,day:p.day,tm:p.tm,service:p.service,price:amount(),status:'Новая',note:p.note,dur:need(),slot:clock(p.tm)},...past()]}
  else{await request(op,p);data=await request('get')}
- transfer=null;view(op==='drop'?'home':'record')
+ transfer=null;completedInSession=false;view(op==='drop'?'home':'record')
  }catch(e){err.textContent=e.message}finally{busy=false}
 }
 function record(){
  let r=activeOrder()
- if(!r)return '<div class=home>'+logo(true)+'<h2>Мои записи</h2>'+block('Нет активных записей')+big('Записаться','start()')+'</div>'
+ if(!r)return '<div class=home>'+logo(true)+'<h2>Мои записи</h2>'+block(completedInSession?'<b>Визит состоялся</b><small>Запись перенесена в историю во вкладке «Бонусы».</small>':'Нет активных записей')+big('Записаться','start()')+'</div>'
  prefill(r)
  const bookedDuration=r.dur||need()
  const confirmed=r.status==='Подтверждена',title=confirmed?'Вы записаны':r.status==='Ждём ответа'?'Мила предложила время':'Заявка отправлена'
@@ -401,5 +423,10 @@ function render(){
  }
  root.innerHTML=h;if(a&&!moving&&!choice&&mode==='cal')root.append(document.querySelector('#entry'));document.querySelectorAll('.top button,.month button:not(.today)').forEach((el,i)=>el.setAttribute('aria-label',['Обновить','Предыдущий месяц','Следующий месяц'][i]))
 }
-if(tg?.initData)load();else root.textContent='Открой календарь через меню бота в Telegram.'
+if(tg?.initData){
+ load()
+ setInterval(refreshClientBooking,5000)
+ document.addEventListener('visibilitychange',refreshClientBooking)
+ window.addEventListener('pageshow',refreshClientBooking)
+}else root.textContent='Открой календарь через меню бота в Telegram.'
 </script>
